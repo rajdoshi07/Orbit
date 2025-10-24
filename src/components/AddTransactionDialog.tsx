@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
 
 interface AddTransactionDialogProps {
   open: boolean;
@@ -14,11 +15,41 @@ interface AddTransactionDialogProps {
 
 export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps) => {
   const [type, setType] = useState<"income" | "expense">("expense");
+  const [currency, setCurrency] = useState("INR");
+  const [isConverting, setIsConverting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success(`${type === "income" ? "Income" : "Expense"} added successfully!`);
-    onOpenChange(false);
+    setIsConverting(true);
+
+    try {
+      const formData = new FormData(e.target as HTMLFormElement);
+      const amount = parseFloat(formData.get("amount") as string);
+      
+      // Convert to INR if needed
+      const amountInINR = await convertToINR(amount, currency);
+      
+      console.log("Transaction saved:", {
+        type,
+        originalAmount: amount,
+        originalCurrency: currency,
+        amountInINR,
+        category: formData.get("category"),
+        description: formData.get("description"),
+        date: formData.get("date"),
+      });
+
+      toast.success(
+        `${type === "income" ? "Income" : "Expense"} added successfully!${
+          currency !== "INR" ? ` (Converted to ₹${amountInINR.toFixed(2)})` : ""
+        }`
+      );
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to add transaction");
+    } finally {
+      setIsConverting(false);
+    }
   };
 
   return (
@@ -36,19 +67,42 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
+              <Label htmlFor="currency">Currency</Label>
+              <Select value={currency} onValueChange={setCurrency}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SUPPORTED_CURRENCIES.map((curr) => (
+                    <SelectItem key={curr.code} value={curr.code}>
+                      {curr.symbol} {curr.name} ({curr.code})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="amount">Amount</Label>
-              <Input
-                id="amount"
-                type="number"
-                placeholder="0.00"
-                step="0.01"
-                required
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="amount"
+                  name="amount"
+                  type="number"
+                  placeholder="0.00"
+                  step="0.01"
+                  required
+                  className="flex-1"
+                />
+                <div className="flex items-center px-3 bg-muted rounded-md text-sm font-medium">
+                  {SUPPORTED_CURRENCIES.find((c) => c.code === currency)?.symbol}
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
-              <Select required>
+              <Select name="category" required>
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
@@ -78,6 +132,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
               <Label htmlFor="description">Description</Label>
               <Input
                 id="description"
+                name="description"
                 placeholder="What was this for?"
                 required
               />
@@ -87,14 +142,15 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
               <Label htmlFor="date">Date</Label>
               <Input
                 id="date"
+                name="date"
                 type="date"
                 required
                 defaultValue={new Date().toISOString().split('T')[0]}
               />
             </div>
 
-            <Button type="submit" className="w-full">
-              Add {type === "income" ? "Income" : "Expense"}
+            <Button type="submit" className="w-full" disabled={isConverting}>
+              {isConverting ? "Converting..." : `Add ${type === "income" ? "Income" : "Expense"}`}
             </Button>
           </form>
         </Tabs>
