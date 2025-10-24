@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
 import { TransactionList } from "@/components/TransactionList";
@@ -8,6 +9,7 @@ import { DashboardHeader } from "@/components/DashboardHeader";
 import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
 
@@ -69,6 +71,14 @@ const Dashboard = () => {
       {/* Floating Action Buttons - Mobile */}
       <div className="fixed bottom-6 right-4 md:hidden flex flex-col gap-3 z-50">
         <Button 
+          onClick={() => navigate("/analytics")}
+          variant="outline"
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-lg bg-background border-2"
+        >
+          <BarChart3 className="h-5 w-5" />
+        </Button>
+        <Button 
           onClick={() => setIsCategoryDialogOpen(true)}
           variant="outline"
           size="icon"
@@ -104,6 +114,16 @@ const Dashboard = () => {
         >
           <FolderTree className="h-5 w-5" />
           Manage Categories
+        </Button>
+
+        <Button 
+          onClick={() => navigate("/analytics")}
+          variant="outline"
+          className="gap-2 shadow-soft"
+          size="lg"
+        >
+          <BarChart3 className="h-5 w-5" />
+          View Analytics
         </Button>
       </div>
 
