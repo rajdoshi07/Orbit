@@ -13,10 +13,53 @@ interface AddTransactionDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// Mock categories with subcategories - will be replaced with real data
+const expenseCategories = [
+  { 
+    value: "food", 
+    label: "Food & Dining",
+    subcategories: [
+      { value: "groceries", label: "Groceries" },
+      { value: "restaurants", label: "Restaurants" },
+      { value: "cafes", label: "Cafes" },
+    ]
+  },
+  { 
+    value: "transport", 
+    label: "Transportation",
+    subcategories: [
+      { value: "fuel", label: "Fuel" },
+      { value: "public", label: "Public Transport" },
+      { value: "taxi", label: "Taxi/Ride Share" },
+    ]
+  },
+  { 
+    value: "utilities", 
+    label: "Utilities",
+    subcategories: [
+      { value: "electricity", label: "Electricity" },
+      { value: "water", label: "Water" },
+      { value: "internet", label: "Internet" },
+    ]
+  },
+  { value: "entertainment", label: "Entertainment", subcategories: [] },
+  { value: "healthcare", label: "Healthcare", subcategories: [] },
+  { value: "other", label: "Other", subcategories: [] },
+];
+
+const incomeCategories = [
+  { value: "salary", label: "Salary", subcategories: [] },
+  { value: "freelance", label: "Freelance", subcategories: [] },
+  { value: "investment", label: "Investment", subcategories: [] },
+  { value: "other", label: "Other", subcategories: [] },
+];
+
 export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps) => {
   const [type, setType] = useState<"income" | "expense">("expense");
   const [currency, setCurrency] = useState("INR");
   const [isConverting, setIsConverting] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSubcategory, setSelectedSubcategory] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,31 +145,55 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
 
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
-              <Select name="category" required>
+              <Select 
+                name="category" 
+                required 
+                value={selectedCategory}
+                onValueChange={(value) => {
+                  setSelectedCategory(value);
+                  setSelectedSubcategory(""); // Reset subcategory when category changes
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {type === "expense" ? (
-                    <>
-                      <SelectItem value="food">Food & Dining</SelectItem>
-                      <SelectItem value="transport">Transportation</SelectItem>
-                      <SelectItem value="utilities">Utilities</SelectItem>
-                      <SelectItem value="entertainment">Entertainment</SelectItem>
-                      <SelectItem value="healthcare">Healthcare</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </>
-                  ) : (
-                    <>
-                      <SelectItem value="salary">Salary</SelectItem>
-                      <SelectItem value="freelance">Freelance</SelectItem>
-                      <SelectItem value="investment">Investment</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </>
-                  )}
+                  {(type === "expense" ? expenseCategories : incomeCategories).map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Subcategory - shown only if category has subcategories */}
+            {selectedCategory && 
+              (type === "expense" ? expenseCategories : incomeCategories)
+                .find((cat) => cat.value === selectedCategory)
+                ?.subcategories.length > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="subcategory">Subcategory (Optional)</Label>
+                <Select 
+                  name="subcategory"
+                  value={selectedSubcategory}
+                  onValueChange={setSelectedSubcategory}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select subcategory" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(type === "expense" ? expenseCategories : incomeCategories)
+                      .find((cat) => cat.value === selectedCategory)
+                      ?.subcategories.map((sub) => (
+                        <SelectItem key={sub.value} value={sub.value}>
+                          {sub.label}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
