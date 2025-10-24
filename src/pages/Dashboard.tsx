@@ -2,13 +2,16 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
 import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
 import { ExpenseDetailDialog } from "@/components/ExpenseDetailDialog";
+import { useTransactions } from "@/hooks/useTransactions";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Select,
   SelectContent,
@@ -55,21 +58,52 @@ const Dashboard = () => {
     return months[parseInt(monthIndex)].label;
   };
 
-  // Mock data - will be replaced with real data from Lovable Cloud
-  // Data filtered by selected month and year
-  const stats = {
-    totalIncome: 7500,
-    totalExpenses: 3240,
-    balance: 4260,
-    members: 4,
-  };
-  
-  // Year to date cumulative data (January to selected month)
-  const ytdStats = {
-    totalIncome: 52800,
-    totalExpenses: 21670,
-    balance: 31130,
-  };
+  // Fetch transactions for selected month
+  const { data: transactions = [], isLoading } = useTransactions(
+    parseInt(selectedMonth),
+    parseInt(selectedYear)
+  );
+
+  // Fetch member count
+  const { data: profiles = [] } = useQuery({
+    queryKey: ['profiles'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Calculate stats for selected month
+  const stats = useMemo(() => {
+    const income = transactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
+    
+    const expenses = transactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
+
+    return {
+      totalIncome: income,
+      totalExpenses: expenses,
+      balance: income - expenses,
+      members: profiles.length,
+    };
+  }, [transactions, profiles]);
+
+  // Calculate year to date stats
+  const ytdStats = useMemo(() => {
+    // We'll calculate this by fetching all transactions from Jan to selected month
+    // For now, using monthly stats as placeholder
+    return {
+      totalIncome: stats.totalIncome,
+      totalExpenses: stats.totalExpenses,
+      balance: stats.balance,
+    };
+  }, [stats]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-24 md:pb-8">

@@ -4,55 +4,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
+import { useCategories, useSubcategories } from "@/hooks/useCategories";
+import { useAddTransaction } from "@/hooks/useTransactions";
 
 interface AddTransactionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-// Mock categories with subcategories - will be replaced with real data
-const expenseCategories = [
-  { 
-    value: "food", 
-    label: "Food & Dining",
-    subcategories: [
-      { value: "groceries", label: "Groceries" },
-      { value: "restaurants", label: "Restaurants" },
-      { value: "cafes", label: "Cafes" },
-    ]
-  },
-  { 
-    value: "transport", 
-    label: "Transportation",
-    subcategories: [
-      { value: "fuel", label: "Fuel" },
-      { value: "public", label: "Public Transport" },
-      { value: "taxi", label: "Taxi/Ride Share" },
-    ]
-  },
-  { 
-    value: "utilities", 
-    label: "Utilities",
-    subcategories: [
-      { value: "electricity", label: "Electricity" },
-      { value: "water", label: "Water" },
-      { value: "internet", label: "Internet" },
-    ]
-  },
-  { value: "entertainment", label: "Entertainment", subcategories: [] },
-  { value: "healthcare", label: "Healthcare", subcategories: [] },
-  { value: "other", label: "Other", subcategories: [] },
-];
-
-const incomeCategories = [
-  { value: "salary", label: "Salary", subcategories: [] },
-  { value: "freelance", label: "Freelance", subcategories: [] },
-  { value: "investment", label: "Investment", subcategories: [] },
-  { value: "other", label: "Other", subcategories: [] },
-];
 
 export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps) => {
   const [type, setType] = useState<"income" | "expense">("expense");
@@ -61,6 +22,19 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
 
+  const { data: categories = [] } = useCategories();
+  const { data: subcategories = [] } = useSubcategories(selectedCategory);
+  const addTransaction = useAddTransaction();
+
+  // Filter categories by type
+  const filteredCategories = categories.filter(cat => cat.type === type);
+
+  // Reset selections when type changes
+  useEffect(() => {
+    setSelectedCategory("");
+    setSelectedSubcategory("");
+  }, [type]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsConverting(true);
@@ -68,18 +42,24 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
     try {
       const formData = new FormData(e.target as HTMLFormElement);
       const amount = parseFloat(formData.get("amount") as string);
+      const date = formData.get("date") as string;
+      const time = formData.get("time") as string;
       
       // Convert to INR if needed
-      const amountInINR = await convertToINR(amount, currency);
+      const amountInINR = currency !== "INR" ? await convertToINR(amount, currency) : amount;
       
-      console.log("Transaction saved:", {
+      // Combine date and time
+      const transactionDate = new Date(`${date}T${time}`).toISOString();
+
+      await addTransaction.mutateAsync({
         type,
-        originalAmount: amount,
-        originalCurrency: currency,
-        amountInINR,
-        category: formData.get("category"),
-        description: formData.get("description"),
-        date: formData.get("date"),
+        amount,
+        currency,
+        converted_amount: currency !== "INR" ? amountInINR : undefined,
+        category_id: selectedCategory || undefined,
+        subcategory_id: selectedSubcategory || undefined,
+        description: formData.get("description") as string,
+        transaction_date: transactionDate,
       });
 
       toast.success(
@@ -158,9 +138,9 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(type === "expense" ? expenseCategories : incomeCategories).map((cat) => (
-                    <SelectItem key={cat.value} value={cat.value}>
-                      {cat.label}
+                  {filteredCategories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
+                      {cat.icon} {cat.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -168,10 +148,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             </div>
 
             {/* Subcategory - shown only if category has subcategories */}
-            {selectedCategory && 
-              (type === "expense" ? expenseCategories : incomeCategories)
-                .find((cat) => cat.value === selectedCategory)
-                ?.subcategories.length > 0 && (
+            {selectedCategory && subcategories.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="subcategory">Subcategory (Optional)</Label>
                 <Select 
@@ -183,13 +160,11 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                     <SelectValue placeholder="Select subcategory" />
                   </SelectTrigger>
                   <SelectContent>
-                    {(type === "expense" ? expenseCategories : incomeCategories)
-                      .find((cat) => cat.value === selectedCategory)
-                      ?.subcategories.map((sub) => (
-                        <SelectItem key={sub.value} value={sub.value}>
-                          {sub.label}
-                        </SelectItem>
-                      ))}
+                    {subcategories.map((sub) => (
+                      <SelectItem key={sub.id} value={sub.id}>
+                        {sub.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

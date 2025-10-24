@@ -2,11 +2,14 @@ import { Button } from "@/components/ui/button";
 import { LogOut, Settings, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 export const DashboardHeader = () => {
   const navigate = useNavigate();
+  const { signOut, user } = useAuth();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await signOut();
     toast.success("Logged out successfully");
     navigate("/");
   };
@@ -21,7 +24,7 @@ export const DashboardHeader = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold">Family Finance</h1>
-              <p className="text-sm text-muted-foreground">Johnson Family</p>
+              <p className="text-sm text-muted-foreground">{user?.email}</p>
             </div>
           </div>
 
