@@ -138,15 +138,28 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
-              <Input
-                id="date"
-                name="date"
-                type="date"
-                required
-                defaultValue={new Date().toISOString().split('T')[0]}
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="date">Date</Label>
+                <Input
+                  id="date"
+                  name="date"
+                  type="date"
+                  required
+                  defaultValue={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="time">Time</Label>
+                <Input
+                  id="time"
+                  name="time"
+                  type="time"
+                  required
+                  defaultValue="00:00"
+                />
+              </div>
             </div>
 
             <Button type="submit" className="w-full" disabled={isConverting}>

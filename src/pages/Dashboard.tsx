@@ -1,13 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, TrendingUp, TrendingDown, Wallet, Users } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree } from "lucide-react";
 import { useState } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
 import { TransactionList } from "@/components/TransactionList";
 import { DashboardHeader } from "@/components/DashboardHeader";
+import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
 
 const Dashboard = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
 
   // Mock data - will be replaced with real data from Lovable Cloud
   const stats = {
@@ -29,7 +31,7 @@ const Dashboard = () => {
               <span className="text-sm text-muted-foreground">Total Balance</span>
               <Wallet className="h-5 w-5 text-primary" />
             </div>
-            <div className="text-3xl font-bold text-primary">${stats.balance}</div>
+            <div className="text-3xl font-bold text-primary">₹{stats.balance}</div>
           </Card>
 
           <Card className="p-6 shadow-soft hover:shadow-medium transition-shadow">
@@ -37,7 +39,7 @@ const Dashboard = () => {
               <span className="text-sm text-muted-foreground">Income</span>
               <TrendingUp className="h-5 w-5 text-success" />
             </div>
-            <div className="text-3xl font-bold text-success">${stats.totalIncome}</div>
+            <div className="text-3xl font-bold text-success">₹{stats.totalIncome}</div>
           </Card>
 
           <Card className="p-6 shadow-soft hover:shadow-medium transition-shadow">
@@ -45,7 +47,7 @@ const Dashboard = () => {
               <span className="text-sm text-muted-foreground">Expenses</span>
               <TrendingDown className="h-5 w-5 text-warning" />
             </div>
-            <div className="text-3xl font-bold text-warning">${stats.totalExpenses}</div>
+            <div className="text-3xl font-bold text-warning">₹{stats.totalExpenses}</div>
           </Card>
 
           <Card className="p-6 shadow-soft hover:shadow-medium transition-shadow">
@@ -67,6 +69,16 @@ const Dashboard = () => {
             <Plus className="h-5 w-5" />
             Add Transaction
           </Button>
+          
+          <Button 
+            onClick={() => setIsCategoryDialogOpen(true)}
+            variant="outline"
+            className="gap-2 shadow-soft"
+            size="lg"
+          >
+            <FolderTree className="h-5 w-5" />
+            Manage Categories
+          </Button>
         </div>
 
         {/* Recent Transactions */}
@@ -79,6 +91,11 @@ const Dashboard = () => {
       <AddTransactionDialog 
         open={isAddDialogOpen} 
         onOpenChange={setIsAddDialogOpen}
+      />
+      
+      <CategoryManagementDialog 
+        open={isCategoryDialogOpen} 
+        onOpenChange={setIsCategoryDialogOpen}
       />
     </div>
   );

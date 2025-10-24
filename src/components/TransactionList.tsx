@@ -84,7 +84,7 @@ export const TransactionList = () => {
           <div className={`text-lg font-bold ${
             transaction.type === "income" ? "text-success" : "text-warning"
           }`}>
-            {transaction.type === "income" ? "+" : "-"}${transaction.amount.toFixed(2)}
+            {transaction.type === "income" ? "+" : "-"}₹{transaction.amount.toFixed(2)}
           </div>
         </div>
       ))}
