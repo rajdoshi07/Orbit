@@ -1,25 +1,74 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3 } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
-import { TransactionList } from "@/components/TransactionList";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
 import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
+import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
+import { ExpenseDetailDialog } from "@/components/ExpenseDetailDialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [isIncomeDetailOpen, setIsIncomeDetailOpen] = useState(false);
+  const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
+  
+  // Get current month and year
+  const currentDate = new Date();
+  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth().toString());
+  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear().toString());
+  
+  // Generate month options
+  const months = [
+    { value: "0", label: "January" },
+    { value: "1", label: "February" },
+    { value: "2", label: "March" },
+    { value: "3", label: "April" },
+    { value: "4", label: "May" },
+    { value: "5", label: "June" },
+    { value: "6", label: "July" },
+    { value: "7", label: "August" },
+    { value: "8", label: "September" },
+    { value: "9", label: "October" },
+    { value: "10", label: "November" },
+    { value: "11", label: "December" },
+  ];
+  
+  // Generate year options (current year and past 3 years)
+  const years = Array.from({ length: 4 }, (_, i) => {
+    const year = currentDate.getFullYear() - i;
+    return { value: year.toString(), label: year.toString() };
+  });
+  
+  const getMonthName = (monthIndex: string) => {
+    return months[parseInt(monthIndex)].label;
+  };
 
   // Mock data - will be replaced with real data from Lovable Cloud
+  // Data filtered by selected month and year
   const stats = {
-    totalIncome: 5420,
+    totalIncome: 7500,
     totalExpenses: 3240,
-    balance: 2180,
+    balance: 4260,
     members: 4,
+  };
+  
+  // Year to date cumulative data (January to selected month)
+  const ytdStats = {
+    totalIncome: 52800,
+    totalExpenses: 21670,
+    balance: 31130,
   };
 
   return (
@@ -27,9 +76,64 @@ const Dashboard = () => {
       <DashboardHeader />
 
       <div className="container mx-auto px-4 py-4 md:py-8">
-        {/* Stats Overview */}
+        {/* Month/Year Filter */}
+        <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
+          <div className="flex items-center gap-3 flex-1">
+            <Calendar className="h-5 w-5 text-muted-foreground" />
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Select month" />
+              </SelectTrigger>
+              <SelectContent>
+                {months.map((month) => (
+                  <SelectItem key={month.value} value={month.value}>
+                    {month.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-[120px]">
+                <SelectValue placeholder="Select year" />
+              </SelectTrigger>
+              <SelectContent>
+                {years.map((year) => (
+                  <SelectItem key={year.value} value={year.value}>
+                    {year.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Year to Date Summary */}
+        <Card className="mb-6 md:mb-8 p-4 md:p-6 shadow-medium bg-gradient-to-br from-primary/5 to-accent/5">
+          <h3 className="text-sm font-medium text-muted-foreground mb-3">
+            Year to Date (Jan - {getMonthName(selectedMonth)} {selectedYear})
+          </h3>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Total Income</p>
+              <p className="text-xl md:text-2xl font-bold text-success">₹{ytdStats.totalIncome}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
+              <p className="text-xl md:text-2xl font-bold text-warning">₹{ytdStats.totalExpenses}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
+              <p className="text-xl md:text-2xl font-bold text-primary">₹{ytdStats.balance}</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Monthly Stats Overview */}
+        <h3 className="text-lg font-semibold mb-4">
+          {getMonthName(selectedMonth)} {selectedYear} Overview
+        </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
-          <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-shadow">
+          <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-default">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs md:text-sm text-muted-foreground">Balance</span>
               <Wallet className="h-4 w-4 md:h-5 md:w-5 text-primary" />
@@ -37,20 +141,28 @@ const Dashboard = () => {
             <div className="text-xl md:text-3xl font-bold text-primary">₹{stats.balance}</div>
           </Card>
 
-          <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-shadow">
+          <Card 
+            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+            onClick={() => setIsIncomeDetailOpen(true)}
+          >
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs md:text-sm text-muted-foreground">Income</span>
               <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-success" />
             </div>
             <div className="text-xl md:text-3xl font-bold text-success">₹{stats.totalIncome}</div>
+            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
 
-          <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-shadow">
+          <Card 
+            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+            onClick={() => setIsExpenseDetailOpen(true)}
+          >
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs md:text-sm text-muted-foreground">Expenses</span>
               <TrendingDown className="h-4 w-4 md:h-5 md:w-5 text-warning" />
             </div>
             <div className="text-xl md:text-3xl font-bold text-warning">₹{stats.totalExpenses}</div>
+            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
 
           <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-shadow">
@@ -63,15 +175,7 @@ const Dashboard = () => {
         </div>
 
         {/* Budget Tracker */}
-        <div className="mb-6 md:mb-8">
-          <CategoryBudgetTracker />
-        </div>
-
-        {/* Recent Transactions */}
-        <Card className="p-4 md:p-6 shadow-medium mb-6 md:mb-0">
-          <h2 className="text-xl md:text-2xl font-bold mb-4 md:mb-6">Recent Transactions</h2>
-          <TransactionList />
-        </Card>
+        <CategoryBudgetTracker />
       </div>
 
       {/* Floating Action Buttons - Mobile */}
@@ -141,6 +245,22 @@ const Dashboard = () => {
       <CategoryManagementDialog 
         open={isCategoryDialogOpen} 
         onOpenChange={setIsCategoryDialogOpen}
+      />
+      
+      <IncomeDetailDialog
+        open={isIncomeDetailOpen}
+        onOpenChange={setIsIncomeDetailOpen}
+        month={getMonthName(selectedMonth)}
+        year={selectedYear}
+        totalIncome={stats.totalIncome}
+      />
+      
+      <ExpenseDetailDialog
+        open={isExpenseDetailOpen}
+        onOpenChange={setIsExpenseDetailOpen}
+        month={getMonthName(selectedMonth)}
+        year={selectedYear}
+        totalExpense={stats.totalExpenses}
       />
     </div>
   );
