@@ -7,6 +7,7 @@ import { AddTransactionDialog } from "@/components/AddTransactionDialog";
 import { TransactionList } from "@/components/TransactionList";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
+import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -59,6 +60,11 @@ const Dashboard = () => {
             </div>
             <div className="text-xl md:text-3xl font-bold">{stats.members}</div>
           </Card>
+        </div>
+
+        {/* Budget Tracker */}
+        <div className="mb-6 md:mb-8">
+          <CategoryBudgetTracker />
         </div>
 
         {/* Recent Transactions */}
