@@ -141,3 +141,45 @@ export const useRecurringTransactions = () => {
     deleteRecurring: deleteRecurringMutation.mutate,
   };
 };
+
+export const useAddRecurringTransaction = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (transaction: {
+      type: 'income' | 'expense';
+      amount: number;
+      currency: string;
+      category_id?: string;
+      subcategory_id?: string;
+      description: string;
+      frequency: string;
+      start_date: string;
+      end_date?: string;
+      next_execution_at: string;
+      is_active: boolean;
+    }) => {
+      if (!user) throw new Error('User not authenticated');
+
+      const { data, error } = await supabase
+        .from('recurring_transactions')
+        .insert({
+          ...transaction,
+          user_id: user.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recurring_transactions'] });
+      toast.success('Recurring transaction scheduled successfully!');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to schedule recurring transaction');
+    },
+  });
+};

@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar, Repeat } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
+import { AddRecurringTransactionDialog } from "@/components/AddRecurringTransactionDialog";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
 import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
@@ -24,6 +25,7 @@ import {
 const Dashboard = () => {
   const navigate = useNavigate();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isRecurringDialogOpen, setIsRecurringDialogOpen] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isIncomeDetailOpen, setIsIncomeDetailOpen] = useState(false);
   const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
@@ -258,6 +260,14 @@ const Dashboard = () => {
           <FolderTree className="h-5 w-5" />
         </Button>
         <Button 
+          onClick={() => setIsRecurringDialogOpen(true)}
+          variant="outline"
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-lg bg-background border-2"
+        >
+          <Repeat className="h-5 w-5" />
+        </Button>
+        <Button 
           onClick={() => setIsAddDialogOpen(true)}
           size="icon"
           className="h-14 w-14 rounded-full shadow-lg"
@@ -275,6 +285,16 @@ const Dashboard = () => {
         >
           <Plus className="h-5 w-5" />
           Add Transaction
+        </Button>
+        
+        <Button 
+          onClick={() => setIsRecurringDialogOpen(true)}
+          variant="outline"
+          className="gap-2 shadow-soft"
+          size="lg"
+        >
+          <Repeat className="h-5 w-5" />
+          Schedule Recurring
         </Button>
         
         <Button 
@@ -301,6 +321,11 @@ const Dashboard = () => {
       <AddTransactionDialog 
         open={isAddDialogOpen} 
         onOpenChange={setIsAddDialogOpen}
+      />
+      
+      <AddRecurringTransactionDialog 
+        open={isRecurringDialogOpen} 
+        onOpenChange={setIsRecurringDialogOpen}
       />
       
       <CategoryManagementDialog 

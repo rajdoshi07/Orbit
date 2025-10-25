@@ -114,6 +114,7 @@ export const useCategoriesWithMutations = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['subcategories'] });
       toast.success('Category deleted successfully!');
     },
     onError: (error: any) => {
