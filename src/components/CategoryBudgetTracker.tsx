@@ -7,7 +7,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Button } from "@/components/ui/button";
 import { useBudgets } from "@/hooks/useBudgets";
 import { useTransactions } from "@/hooks/useTransactions";
-import { useCategories } from "@/hooks/useCategories";
 
 interface CategoryBudgetTrackerProps {
   month: number;
@@ -18,7 +17,6 @@ export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProp
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const { budgets, isLoading: budgetsLoading } = useBudgets(month, year);
   const { data: transactions = [] } = useTransactions(month, year);
-  const { data: categories = [] } = useCategories();
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories((prev) => {

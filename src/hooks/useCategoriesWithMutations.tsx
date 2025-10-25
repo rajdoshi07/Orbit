@@ -111,10 +111,16 @@ export const useCategoriesWithMutations = () => {
         .eq('id', id);
 
       if (error) throw error;
+      return id;
     },
-    onSuccess: () => {
+    onSuccess: (deletedId) => {
+      // Optimistically update the cache
+      queryClient.setQueryData(['categories'], (old: Category[] | undefined) => {
+        return old?.filter(cat => cat.id !== deletedId) || [];
+      });
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({ queryKey: ['subcategories'] });
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
       toast.success('Category deleted successfully!');
     },
     onError: (error: any) => {
