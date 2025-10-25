@@ -6,40 +6,11 @@ import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Cart
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-
-// Mock data for analytics
-const categoryData = [
-  { name: "Food & Dining", value: 1250, fill: "hsl(var(--chart-1))" },
-  { name: "Utilities", value: 890, fill: "hsl(var(--chart-2))" },
-  { name: "Entertainment", value: 650, fill: "hsl(var(--chart-3))" },
-  { name: "Transport", value: 540, fill: "hsl(var(--chart-4))" },
-  { name: "Shopping", value: 320, fill: "hsl(var(--chart-5))" },
-];
-
-const memberData = [
-  { name: "John", expense: 1820, income: 3200 },
-  { name: "Sarah", expense: 980, income: 2800 },
-  { name: "Emma", expense: 1150, income: 0 },
-  { name: "Mike", expense: 290, income: 1500 },
-];
-
-const monthlyData = [
-  { month: "Apr", expense: 2890, income: 5200 },
-  { month: "May", expense: 3120, income: 4800 },
-  { month: "Jun", expense: 2780, income: 5500 },
-  { month: "Jul", expense: 3450, income: 5200 },
-  { month: "Aug", expense: 2950, income: 6100 },
-  { month: "Sep", expense: 3240, income: 5800 },
-  { month: "Oct", expense: 3240, income: 7500 },
-];
-
-const categoryMemberData = [
-  { category: "Food", John: 450, Sarah: 320, Emma: 280, Mike: 200 },
-  { category: "Utilities", John: 340, Sarah: 280, Emma: 180, Mike: 90 },
-  { category: "Entertainment", John: 220, Sarah: 180, Emma: 190, Mike: 60 },
-  { category: "Transport", John: 180, Sarah: 120, Emma: 200, Mike: 40 },
-  { category: "Shopping", John: 90, Sarah: 80, Emma: 100, Mike: 50 },
-];
+import { useMemo, useState } from "react";
+import { useTransactions } from "@/hooks/useTransactions";
+import { useCategories } from "@/hooks/useCategories";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const chartConfig = {
   expense: { label: "Expense", color: "hsl(var(--warning))" },
@@ -48,6 +19,116 @@ const chartConfig = {
 
 const Analytics = () => {
   const navigate = useNavigate();
+  const currentDate = new Date();
+  const currentMonth = currentDate.getMonth();
+  const currentYear = currentDate.getFullYear();
+
+  // Fetch data for last 7 months
+  const monthsData = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(currentYear, currentMonth - (6 - i));
+      return { month: date.getMonth(), year: date.getFullYear() };
+    });
+  }, [currentMonth, currentYear]);
+
+  // Fetch transactions for all 7 months
+  const transactionsQueries = monthsData.map(({ month, year }) =>
+    useTransactions(month, year)
+  );
+
+  const { data: categories = [] } = useCategories();
+  const { data: profiles = [] } = useQuery({
+    queryKey: ['profiles'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('*');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Aggregate all transactions
+  const allTransactions = useMemo(() => {
+    return transactionsQueries.flatMap(query => query.data || []);
+  }, [transactionsQueries]);
+
+  // Category breakdown for current month
+  const categoryData = useMemo(() => {
+    const categoryTotals: Record<string, number> = {};
+    
+    const currentMonthTransactions = transactionsQueries[6]?.data || [];
+    currentMonthTransactions
+      .filter(t => t.type === 'expense' && t.category_id)
+      .forEach(t => {
+        const category = categories.find(c => c.id === t.category_id);
+        if (category) {
+          categoryTotals[category.name] = (categoryTotals[category.name] || 0) + (t.converted_amount || t.amount);
+        }
+      });
+
+    const colors = [
+      "hsl(var(--chart-1))",
+      "hsl(var(--chart-2))",
+      "hsl(var(--chart-3))",
+      "hsl(var(--chart-4))",
+      "hsl(var(--chart-5))",
+    ];
+
+    return Object.entries(categoryTotals).map(([name, value], index) => ({
+      name,
+      value,
+      fill: colors[index % colors.length],
+    }));
+  }, [transactionsQueries, categories]);
+
+  // Member spending data
+  const memberData = useMemo(() => {
+    const memberTotals: Record<string, { expense: number; income: number }> = {};
+
+    const currentMonthTransactions = transactionsQueries[6]?.data || [];
+    currentMonthTransactions.forEach(t => {
+      const memberName = t.profiles?.full_name || 'Unknown';
+      if (!memberTotals[memberName]) {
+        memberTotals[memberName] = { expense: 0, income: 0 };
+      }
+      const amount = t.converted_amount || t.amount;
+      if (t.type === 'expense') {
+        memberTotals[memberName].expense += amount;
+      } else {
+        memberTotals[memberName].income += amount;
+      }
+    });
+
+    return Object.entries(memberTotals).map(([name, totals]) => ({
+      name,
+      expense: totals.expense,
+      income: totals.income,
+    }));
+  }, [transactionsQueries]);
+
+  // Monthly trend data
+  const monthlyData = useMemo(() => {
+    return monthsData.map(({ month, year }, index) => {
+      const transactions = transactionsQueries[index]?.data || [];
+      const expense = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
+      const income = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
+
+      const date = new Date(year, month);
+      return {
+        month: date.toLocaleDateString('default', { month: 'short' }),
+        expense,
+        income,
+      };
+    });
+  }, [monthsData, transactionsQueries]);
+
+  const currentMonthExpense = monthlyData[6]?.expense || 0;
+  const lastMonthExpense = monthlyData[5]?.expense || 0;
+  const avgExpense = monthlyData.reduce((sum, m) => sum + m.expense, 0) / monthlyData.length;
+  const totalExpense = monthlyData.reduce((sum, m) => sum + m.expense, 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
@@ -128,29 +209,6 @@ const Analytics = () => {
           </TabsContent>
 
           <TabsContent value="category" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Category Breakdown by Member</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ChartContainer config={chartConfig} className="h-[400px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={categoryMemberData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="category" stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Legend />
-                      <Bar dataKey="John" fill="hsl(var(--chart-1))" />
-                      <Bar dataKey="Sarah" fill="hsl(var(--chart-2))" />
-                      <Bar dataKey="Emma" fill="hsl(var(--chart-3))" />
-                      <Bar dataKey="Mike" fill="hsl(var(--chart-4))" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
-              </CardContent>
-            </Card>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {categoryData.map((cat) => (
                 <Card key={cat.name}>
@@ -158,7 +216,7 @@ const Analytics = () => {
                     <CardTitle className="text-lg">{cat.name}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold text-warning">₹{cat.value}</div>
+                    <div className="text-2xl font-bold text-warning">₹{cat.value.toFixed(2)}</div>
                     <p className="text-sm text-muted-foreground mt-1">
                       {((cat.value / categoryData.reduce((sum, c) => sum + c.value, 0)) * 100).toFixed(1)}% of total expenses
                     </p>
@@ -199,16 +257,16 @@ const Analytics = () => {
                   <CardContent className="space-y-2">
                     <div>
                       <p className="text-sm text-muted-foreground">Expenses</p>
-                      <p className="text-xl font-bold text-warning">₹{member.expense}</p>
+                      <p className="text-xl font-bold text-warning">₹{member.expense.toFixed(2)}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Income</p>
-                      <p className="text-xl font-bold text-success">₹{member.income}</p>
+                      <p className="text-xl font-bold text-success">₹{member.income.toFixed(2)}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Net</p>
                       <p className={`text-xl font-bold ${member.income - member.expense >= 0 ? 'text-success' : 'text-warning'}`}>
-                        ₹{member.income - member.expense}
+                        ₹{(member.income - member.expense).toFixed(2)}
                       </p>
                     </div>
                   </CardContent>
@@ -246,7 +304,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹3,240</p>
+                    <p className="text-lg font-bold text-warning">₹{currentMonthExpense.toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Expenses</p>
                   </div>
                 </CardContent>
@@ -258,7 +316,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹2,950</p>
+                    <p className="text-lg font-bold text-warning">₹{lastMonthExpense.toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Expenses</p>
                   </div>
                 </CardContent>
@@ -270,7 +328,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹3,096</p>
+                    <p className="text-lg font-bold text-warning">₹{avgExpense.toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Last 7 months</p>
                   </div>
                 </CardContent>
@@ -282,7 +340,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹21,670</p>
+                    <p className="text-lg font-bold text-warning">₹{totalExpense.toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Total Expenses</p>
                   </div>
                 </CardContent>

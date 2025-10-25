@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useMemo } from "react";
@@ -9,6 +9,7 @@ import { CategoryManagementDialog } from "@/components/CategoryManagementDialog"
 import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
 import { ExpenseDetailDialog } from "@/components/ExpenseDetailDialog";
+import { TransactionList } from "@/components/TransactionList";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -209,7 +210,33 @@ const Dashboard = () => {
         </div>
 
         {/* Budget Tracker */}
-        <CategoryBudgetTracker />
+        <CategoryBudgetTracker 
+          month={parseInt(selectedMonth)} 
+          year={parseInt(selectedYear)} 
+        />
+
+        {/* Recent Transactions */}
+        <Card className="shadow-medium">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl md:text-2xl">Recent Transactions</CardTitle>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => navigate("/transactions")}
+              >
+                View All
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <TransactionList 
+              month={parseInt(selectedMonth)} 
+              year={parseInt(selectedYear)} 
+              limit={5} 
+            />
+          </CardContent>
+        </Card>
       </div>
 
       {/* Floating Action Buttons - Mobile */}

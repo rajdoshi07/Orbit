@@ -5,23 +5,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
-import { toast } from "sonner";
-import { Plus, Trash2, Folder, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Folder, ChevronRight, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-
-interface Category {
-  id: string;
-  name: string;
-  type: "income" | "expense";
-  budget?: number;
-  subcategories: Subcategory[];
-}
-
-interface Subcategory {
-  id: string;
-  name: string;
-  budget?: number;
-}
+import { useCategoriesWithMutations, useSubcategoriesWithMutations } from "@/hooks/useCategoriesWithMutations";
 
 interface CategoryManagementDialogProps {
   open: boolean;
@@ -29,122 +15,47 @@ interface CategoryManagementDialogProps {
 }
 
 export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagementDialogProps) => {
-  // Mock data - will be replaced with real data from Lovable Cloud
-  const [categories, setCategories] = useState<Category[]>([
-    {
-      id: "1",
-      name: "Food & Dining",
-      type: "expense",
-      budget: 5000,
-      subcategories: [
-        { id: "1-1", name: "Groceries", budget: 3000 },
-        { id: "1-2", name: "Restaurants", budget: 2000 },
-      ],
-    },
-    {
-      id: "2",
-      name: "Transportation",
-      type: "expense",
-      budget: 3000,
-      subcategories: [
-        { id: "2-1", name: "Fuel", budget: 2000 },
-        { id: "2-2", name: "Public Transport", budget: 1000 },
-      ],
-    },
-    {
-      id: "3",
-      name: "Salary",
-      type: "income",
-      subcategories: [],
-    },
-  ]);
+  const { categories, addCategory, updateCategory, deleteCategory } = useCategoriesWithMutations();
+  const { addSubcategory, deleteSubcategory } = useSubcategoriesWithMutations();
 
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddSubcategory, setShowAddSubcategory] = useState<string | null>(null);
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryType, setNewCategoryType] = useState<"income" | "expense">("expense");
-  const [newCategoryBudget, setNewCategoryBudget] = useState("");
   const [newSubcategoryName, setNewSubcategoryName] = useState("");
-  const [newSubcategoryBudget, setNewSubcategoryBudget] = useState("");
+  const [editedCategoryName, setEditedCategoryName] = useState("");
 
   const handleAddCategory = () => {
-    if (!newCategoryName.trim()) {
-      toast.error("Please enter a category name");
-      return;
-    }
-
-    const newCategory: Category = {
-      id: Date.now().toString(),
+    if (!newCategoryName.trim()) return;
+    
+    addCategory({
       name: newCategoryName,
       type: newCategoryType,
-      budget: newCategoryBudget ? parseFloat(newCategoryBudget) : undefined,
-      subcategories: [],
-    };
-
-    setCategories([...categories, newCategory]);
+    });
+    
     setNewCategoryName("");
-    setNewCategoryBudget("");
     setShowAddCategory(false);
-    toast.success("Category added successfully!");
+  };
+
+  const handleUpdateCategory = (id: string) => {
+    if (!editedCategoryName.trim()) return;
+    
+    updateCategory({ id, name: editedCategoryName });
+    setEditingCategory(null);
+    setEditedCategoryName("");
   };
 
   const handleAddSubcategory = (categoryId: string) => {
-    if (!newSubcategoryName.trim()) {
-      toast.error("Please enter a subcategory name");
-      return;
-    }
+    if (!newSubcategoryName.trim()) return;
 
-    setCategories(
-      categories.map((cat) => {
-        if (cat.id === categoryId) {
-          const newSubcategory: Subcategory = {
-            id: `${categoryId}-${Date.now()}`,
-            name: newSubcategoryName,
-            budget: newSubcategoryBudget ? parseFloat(newSubcategoryBudget) : undefined,
-          };
-
-          // Update category budget if subcategory has budget
-          const totalSubcategoryBudget = [...cat.subcategories, newSubcategory]
-            .reduce((sum, sub) => sum + (sub.budget || 0), 0);
-
-          return {
-            ...cat,
-            subcategories: [...cat.subcategories, newSubcategory],
-            budget: totalSubcategoryBudget > 0 ? totalSubcategoryBudget : cat.budget,
-          };
-        }
-        return cat;
-      })
-    );
+    addSubcategory({
+      name: newSubcategoryName,
+      category_id: categoryId,
+    });
 
     setNewSubcategoryName("");
-    setNewSubcategoryBudget("");
     setShowAddSubcategory(null);
-    toast.success("Subcategory added successfully!");
-  };
-
-  const handleDeleteCategory = (categoryId: string) => {
-    setCategories(categories.filter((cat) => cat.id !== categoryId));
-    toast.success("Category deleted successfully!");
-  };
-
-  const handleDeleteSubcategory = (categoryId: string, subcategoryId: string) => {
-    setCategories(
-      categories.map((cat) => {
-        if (cat.id === categoryId) {
-          const updatedSubcategories = cat.subcategories.filter((sub) => sub.id !== subcategoryId);
-          const totalSubcategoryBudget = updatedSubcategories.reduce((sum, sub) => sum + (sub.budget || 0), 0);
-
-          return {
-            ...cat,
-            subcategories: updatedSubcategories,
-            budget: totalSubcategoryBudget > 0 ? totalSubcategoryBudget : cat.budget,
-          };
-        }
-        return cat;
-      })
-    );
-    toast.success("Subcategory deleted successfully!");
   };
 
   const expenseCategories = categories.filter((cat) => cat.type === "expense");
@@ -154,7 +65,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Manage Categories & Budgets</DialogTitle>
+          <DialogTitle>Manage Categories</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -185,18 +96,6 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="categoryBudget">Target Budget (₹) - Optional</Label>
-                  <Input
-                    id="categoryBudget"
-                    type="number"
-                    value={newCategoryBudget}
-                    onChange={(e) => setNewCategoryBudget(e.target.value)}
-                    placeholder="0.00"
-                    step="0.01"
-                  />
-                </div>
-
                 <div className="flex gap-2">
                   <Button onClick={handleAddCategory}>Add Category</Button>
                   <Button variant="outline" onClick={() => setShowAddCategory(false)}>
@@ -220,86 +119,22 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
             </h3>
             <div className="space-y-3">
               {expenseCategories.map((category) => (
-                <Card key={category.id} className="p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Folder className="h-5 w-5 text-warning" />
-                      <span className="font-semibold">{category.name}</span>
-                      {category.budget && (
-                        <Badge variant="secondary">Budget: ₹{category.budget}</Badge>
-                      )}
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteCategory(category.id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-
-                  {/* Subcategories */}
-                  {category.subcategories.length > 0 && (
-                    <div className="ml-7 space-y-2 mb-3">
-                      {category.subcategories.map((sub) => (
-                        <div key={sub.id} className="flex items-center justify-between p-2 bg-muted rounded-md">
-                          <div className="flex items-center gap-2">
-                            <ChevronRight className="h-4 w-4" />
-                            <span className="text-sm">{sub.name}</span>
-                            {sub.budget && (
-                              <Badge variant="outline" className="text-xs">₹{sub.budget}</Badge>
-                            )}
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteSubcategory(category.id, sub.id)}
-                          >
-                            <Trash2 className="h-3 w-3 text-destructive" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Add Subcategory */}
-                  {showAddSubcategory === category.id ? (
-                    <div className="ml-7 space-y-2 p-3 bg-muted/50 rounded-md">
-                      <Input
-                        value={newSubcategoryName}
-                        onChange={(e) => setNewSubcategoryName(e.target.value)}
-                        placeholder="Subcategory name"
-                        className="text-sm"
-                      />
-                      <Input
-                        type="number"
-                        value={newSubcategoryBudget}
-                        onChange={(e) => setNewSubcategoryBudget(e.target.value)}
-                        placeholder="Budget (₹) - Optional"
-                        step="0.01"
-                        className="text-sm"
-                      />
-                      <div className="flex gap-2">
-                        <Button size="sm" onClick={() => handleAddSubcategory(category.id)}>
-                          Add
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setShowAddSubcategory(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ml-7 text-xs"
-                      onClick={() => setShowAddSubcategory(category.id)}
-                    >
-                      <Plus className="h-3 w-3 mr-1" />
-                      Add Subcategory
-                    </Button>
-                  )}
-                </Card>
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  editingCategory={editingCategory}
+                  editedCategoryName={editedCategoryName}
+                  setEditingCategory={setEditingCategory}
+                  setEditedCategoryName={setEditedCategoryName}
+                  handleUpdateCategory={handleUpdateCategory}
+                  deleteCategory={deleteCategory}
+                  showAddSubcategory={showAddSubcategory}
+                  setShowAddSubcategory={setShowAddSubcategory}
+                  newSubcategoryName={newSubcategoryName}
+                  setNewSubcategoryName={setNewSubcategoryName}
+                  handleAddSubcategory={handleAddSubcategory}
+                  deleteSubcategory={deleteSubcategory}
+                />
               ))}
             </div>
           </div>
@@ -312,26 +147,138 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
             </h3>
             <div className="space-y-3">
               {incomeCategories.map((category) => (
-                <Card key={category.id} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Folder className="h-5 w-5 text-success" />
-                      <span className="font-semibold">{category.name}</span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteCategory(category.id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </Card>
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  editingCategory={editingCategory}
+                  editedCategoryName={editedCategoryName}
+                  setEditingCategory={setEditingCategory}
+                  setEditedCategoryName={setEditedCategoryName}
+                  handleUpdateCategory={handleUpdateCategory}
+                  deleteCategory={deleteCategory}
+                  showAddSubcategory={showAddSubcategory}
+                  setShowAddSubcategory={setShowAddSubcategory}
+                  newSubcategoryName={newSubcategoryName}
+                  setNewSubcategoryName={setNewSubcategoryName}
+                  handleAddSubcategory={handleAddSubcategory}
+                  deleteSubcategory={deleteSubcategory}
+                />
               ))}
             </div>
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+};
+
+// Category Card Component
+const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, deleteCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, handleAddSubcategory, deleteSubcategory }: any) => {
+  const { subcategories } = useSubcategoriesWithMutations(category.id);
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-center justify-between mb-3">
+        {editingCategory === category.id ? (
+          <div className="flex items-center gap-2 flex-1">
+            <Input
+              value={editedCategoryName}
+              onChange={(e) => setEditedCategoryName(e.target.value)}
+              className="flex-1"
+            />
+            <Button size="sm" onClick={() => handleUpdateCategory(category.id)}>
+              Save
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEditingCategory(null);
+                setEditedCategoryName("");
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              <Folder className={`h-5 w-5 ${category.type === 'expense' ? 'text-warning' : 'text-success'}`} />
+              <span className="font-semibold">{category.name}</span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setEditingCategory(category.id);
+                  setEditedCategoryName(category.name);
+                }}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => deleteCategory(category.id)}
+              >
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Subcategories */}
+      {subcategories.length > 0 && (
+        <div className="ml-7 space-y-2 mb-3">
+          {subcategories.map((sub: any) => (
+            <div key={sub.id} className="flex items-center justify-between p-2 bg-muted rounded-md">
+              <div className="flex items-center gap-2">
+                <ChevronRight className="h-4 w-4" />
+                <span className="text-sm">{sub.name}</span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => deleteSubcategory(sub.id)}
+              >
+                <Trash2 className="h-3 w-3 text-destructive" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Add Subcategory */}
+      {showAddSubcategory === category.id ? (
+        <div className="ml-7 space-y-2 p-3 bg-muted/50 rounded-md">
+          <Input
+            value={newSubcategoryName}
+            onChange={(e) => setNewSubcategoryName(e.target.value)}
+            placeholder="Subcategory name"
+            className="text-sm"
+          />
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => handleAddSubcategory(category.id)}>
+              Add
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setShowAddSubcategory(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-7 text-xs"
+          onClick={() => setShowAddSubcategory(category.id)}
+        >
+          <Plus className="h-3 w-3 mr-1" />
+          Add Subcategory
+        </Button>
+      )}
+    </Card>
   );
 };
