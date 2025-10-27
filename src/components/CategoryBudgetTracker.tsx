@@ -30,6 +30,8 @@ export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProp
     });
   };
 
+
+
   // Calculate spending per category
   const categorySpending = useMemo(() => {
     const spending: Record<string, number> = {};

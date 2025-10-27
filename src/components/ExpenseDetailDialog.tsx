@@ -8,60 +8,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowDownRight } from "lucide-react";
+import { Transaction } from "@/hooks/useTransactions";
 
 // Mock data - will be replaced with real data
-const expenseDetails = [
-  {
-    id: 1,
-    memberName: "John",
-    amount: 650,
-    category: "Food & Dining",
-    subcategory: "Groceries",
-    description: "Weekly grocery shopping",
-    date: "2025-10-23",
-    time: "18:30",
-  },
-  {
-    id: 2,
-    memberName: "Sarah",
-    amount: 450,
-    category: "Utilities",
-    subcategory: "Electricity",
-    description: "Monthly electricity bill",
-    date: "2025-10-22",
-    time: "10:15",
-  },
-  {
-    id: 3,
-    memberName: "Emma",
-    amount: 300,
-    category: "Entertainment",
-    subcategory: "Streaming Services",
-    description: "Netflix, Prime, Spotify",
-    date: "2025-10-20",
-    time: "12:00",
-  },
-  {
-    id: 4,
-    memberName: "John",
-    amount: 350,
-    category: "Transport",
-    subcategory: "Fuel",
-    description: "Petrol refill",
-    date: "2025-10-19",
-    time: "08:45",
-  },
-  {
-    id: 5,
-    memberName: "Mike",
-    amount: 200,
-    category: "Shopping",
-    subcategory: "Clothing",
-    description: "New shirt and jeans",
-    date: "2025-10-18",
-    time: "16:20",
-  },
-];
+
 
 interface ExpenseDetailDialogProps {
   open: boolean;
@@ -69,6 +19,7 @@ interface ExpenseDetailDialogProps {
   month: string;
   year: string;
   totalExpense: number;
+  expenseTransactions: Transaction[]
 }
 
 export const ExpenseDetailDialog = ({
@@ -77,6 +28,7 @@ export const ExpenseDetailDialog = ({
   month,
   year,
   totalExpense,
+  expenseTransactions,
 }: ExpenseDetailDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -91,7 +43,7 @@ export const ExpenseDetailDialog = ({
         </DialogHeader>
         <ScrollArea className="h-[500px] pr-4">
           <div className="space-y-3">
-            {expenseDetails.map((expense) => (
+            {expenseTransactions.map((expense) => (
               <div
                 key={expense.id}
                 className="flex items-start gap-4 p-4 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
@@ -108,11 +60,11 @@ export const ExpenseDetailDialog = ({
                       </p>
                       <div className="flex gap-1 mt-1">
                         <Badge variant="outline" className="text-xs w-fit">
-                          {expense.category}
+                          {expense.categories.name}
                         </Badge>
-                        {expense.subcategory && (
+                        {expense.subcategories && (
                           <Badge variant="secondary" className="text-xs w-fit">
-                            {expense.subcategory}
+                            {expense.subcategories.name}
                           </Badge>
                         )}
                       </div>
@@ -122,16 +74,16 @@ export const ExpenseDetailDialog = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Avatar className="h-5 w-5">
+                    {/* <Avatar className="h-5 w-5">
                       <AvatarFallback className="text-xs">
-                        {expense.memberName[0]}
+                        {expense.profiles?.full_name}
                       </AvatarFallback>
-                    </Avatar>
-                    <span>{expense.memberName}</span>
+                    </Avatar> */}
+                    <span>{expense.profiles?.full_name}</span>
                     <span>•</span>
-                    <span>{new Date(expense.date).toLocaleDateString()}</span>
+                    <span>{new Date(expense.transaction_date).toLocaleDateString()}</span>
                     <span>•</span>
-                    <span>{expense.time}</span>
+                    <span>{new Date(expense.transaction_date).toLocaleTimeString()}</span>
                   </div>
                 </div>
               </div>

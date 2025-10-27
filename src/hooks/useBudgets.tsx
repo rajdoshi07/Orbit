@@ -37,6 +37,11 @@ export const useBudgets = (month: number, year: number) => {
     },
   });
 
+
+
+
+  console.log(budgetsQuery.data);
+
   const upsertBudgetMutation = useMutation({
     mutationFn: async (budget: {
       category_id: string;

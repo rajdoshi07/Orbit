@@ -8,46 +8,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowUpRight } from "lucide-react";
+import { Transaction } from "@/hooks/useTransactions";
 
-// Mock data - will be replaced with real data
-const incomeDetails = [
-  {
-    id: 1,
-    memberName: "John",
-    amount: 3200,
-    category: "Salary",
-    description: "Monthly salary",
-    date: "2025-10-20",
-    time: "09:00",
-  },
-  {
-    id: 2,
-    memberName: "Sarah",
-    amount: 2800,
-    category: "Salary",
-    description: "Monthly salary",
-    date: "2025-10-20",
-    time: "09:15",
-  },
-  {
-    id: 3,
-    memberName: "John",
-    amount: 500,
-    category: "Freelance",
-    description: "Design project",
-    date: "2025-10-15",
-    time: "14:30",
-  },
-  {
-    id: 4,
-    memberName: "Emma",
-    amount: 350,
-    category: "Bonus",
-    description: "Performance bonus",
-    date: "2025-10-10",
-    time: "16:00",
-  },
-];
 
 interface IncomeDetailDialogProps {
   open: boolean;
@@ -55,6 +17,7 @@ interface IncomeDetailDialogProps {
   month: string;
   year: string;
   totalIncome: number;
+  incomeTransactions: Transaction[]
 }
 
 export const IncomeDetailDialog = ({
@@ -63,7 +26,11 @@ export const IncomeDetailDialog = ({
   month,
   year,
   totalIncome,
+  incomeTransactions
 }: IncomeDetailDialogProps) => {
+
+
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh]">
@@ -77,7 +44,7 @@ export const IncomeDetailDialog = ({
         </DialogHeader>
         <ScrollArea className="h-[500px] pr-4">
           <div className="space-y-3">
-            {incomeDetails.map((income) => (
+            {incomeTransactions.map((income) => (
               <div
                 key={income.id}
                 className="flex items-start gap-4 p-4 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
@@ -93,7 +60,7 @@ export const IncomeDetailDialog = ({
                         {income.description}
                       </p>
                       <Badge variant="outline" className="text-xs mt-1 w-fit">
-                        {income.category}
+                        {income.categories?.name}
                       </Badge>
                     </div>
                     <div className="text-lg font-bold text-success flex-shrink-0">
@@ -101,16 +68,16 @@ export const IncomeDetailDialog = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Avatar className="h-5 w-5">
+                    {/* <Avatar className="h-5 w-5">
                       <AvatarFallback className="text-xs">
-                        {income.memberName[0]}
+                        {income.profiles?.}
                       </AvatarFallback>
-                    </Avatar>
-                    <span>{income.memberName}</span>
+                    </Avatar> */}
+                    <span>{income.profiles?.full_name}</span>
                     <span>•</span>
-                    <span>{new Date(income.date).toLocaleDateString()}</span>
+                    <span>{new Date(income.transaction_date).toLocaleDateString()}</span>
                     <span>•</span>
-                    <span>{income.time}</span>
+                    <span>{new Date(income.transaction_date).toLocaleTimeString()}</span>
                   </div>
                 </div>
               </div>

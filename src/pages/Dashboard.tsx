@@ -87,11 +87,19 @@ const Dashboard = () => {
       .filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
 
+    const incomeTransactions = transactions
+      .filter(t => t.type === 'income');  
+
+    const expenseTransactions = transactions
+      .filter(t => t.type === 'expense');    
+
     return {
       totalIncome: income,
       totalExpenses: expenses,
       balance: income - expenses,
       members: profiles.length,
+      incomeTransactions: incomeTransactions,
+      expenseTransactions: expenseTransactions
     };
   }, [transactions, profiles]);
 
@@ -210,13 +218,14 @@ const Dashboard = () => {
         </div>
 
         {/* Budget Tracker */}
+         <Card className="shadow-medium">
         <CategoryBudgetTracker 
           month={parseInt(selectedMonth)} 
           year={parseInt(selectedYear)} 
-        />
+/></Card>
 
         {/* Recent Transactions */}
-        <Card className="shadow-medium">
+        <Card className="p-4 shadow-medium">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-xl md:text-2xl">Recent Transactions</CardTitle>
@@ -332,6 +341,7 @@ const Dashboard = () => {
         month={getMonthName(selectedMonth)}
         year={selectedYear}
         totalIncome={stats.totalIncome}
+        incomeTransactions = {stats.incomeTransactions}
       />
       
       <ExpenseDetailDialog
@@ -340,6 +350,7 @@ const Dashboard = () => {
         month={getMonthName(selectedMonth)}
         year={selectedYear}
         totalExpense={stats.totalExpenses}
+        expenseTransactions = {stats.expenseTransactions}
       />
     </div>
   );
