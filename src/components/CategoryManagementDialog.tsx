@@ -188,6 +188,58 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   );
 };
 
+// Subcategory Item Component
+const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, currentMonth, currentYear, subcategoryBudgets, categoryType }: any) => {
+  const subBudget = subcategoryBudgets.find((sb: any) => sb.subcategory_id === sub.id);
+  const [subBudgetAmount, setSubBudgetAmount] = useState(subBudget?.budget_amount?.toString() || '');
+
+  return (
+    <div className="p-2 bg-muted rounded-md space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-sm">{sub.name}</span>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => deleteSubcategory(sub.id)}
+        >
+          <Trash2 className="h-3 w-3 text-destructive" />
+        </Button>
+      </div>
+      {categoryType === 'expense' && (
+        <div className="flex gap-2 pl-6">
+          <Input
+            type="number"
+            placeholder="Budget (₹)"
+            value={subBudgetAmount}
+            onChange={(e) => setSubBudgetAmount(e.target.value)}
+            className="text-xs h-8"
+          />
+          <Button
+            size="sm"
+            className="h-8"
+            onClick={() => {
+              const amount = parseFloat(subBudgetAmount);
+              if (!isNaN(amount) && amount > 0) {
+                upsertSubcategoryBudget({
+                  subcategory_id: sub.id,
+                  budget_amount: amount,
+                  month: currentMonth,
+                  year: currentYear,
+                });
+              }
+            }}
+          >
+            Set
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Category Card Component
 const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, deleteCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, handleAddSubcategory, deleteSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear }: any) => {
   const { subcategories } = useSubcategoriesWithMutations(category.id);
@@ -288,56 +340,18 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
       {/* Subcategories */}
       {subcategories.length > 0 && (
         <div className="ml-7 space-y-2 mb-3">
-          {subcategories.map((sub: any) => {
-            const subBudget = subcategoryBudgets.find(sb => sb.subcategory_id === sub.id);
-            const [subBudgetAmount, setSubBudgetAmount] = useState(subBudget?.budget_amount?.toString() || '');
-            
-            return (
-              <div key={sub.id} className="p-2 bg-muted rounded-md space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="text-sm">{sub.name}</span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => deleteSubcategory(sub.id)}
-                  >
-                    <Trash2 className="h-3 w-3 text-destructive" />
-                  </Button>
-                </div>
-                {category.type === 'expense' && (
-                  <div className="flex gap-2 pl-6">
-                    <Input
-                      type="number"
-                      placeholder="Budget (₹)"
-                      value={subBudgetAmount}
-                      onChange={(e) => setSubBudgetAmount(e.target.value)}
-                      className="text-xs h-8"
-                    />
-                    <Button
-                      size="sm"
-                      className="h-8"
-                      onClick={() => {
-                        const amount = parseFloat(subBudgetAmount);
-                        if (!isNaN(amount) && amount > 0) {
-                          upsertSubcategoryBudget({
-                            subcategory_id: sub.id,
-                            budget_amount: amount,
-                            month: currentMonth,
-                            year: currentYear,
-                          });
-                        }
-                      }}
-                    >
-                      Set
-                    </Button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {subcategories.map((sub: any) => (
+            <SubcategoryItem
+              key={sub.id}
+              sub={sub}
+              deleteSubcategory={deleteSubcategory}
+              upsertSubcategoryBudget={upsertSubcategoryBudget}
+              currentMonth={currentMonth}
+              currentYear={currentYear}
+              subcategoryBudgets={subcategoryBudgets}
+              categoryType={category.type}
+            />
+          ))}
         </div>
       )}
 
