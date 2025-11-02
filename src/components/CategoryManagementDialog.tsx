@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useCategoriesWithMutations, useSubcategoriesWithMutations } from "@/hooks/useCategoriesWithMutations";
 import { useBudgets } from "@/hooks/useBudgets";
 import { useSubcategoryBudgets } from "@/hooks/useSubcategoryBudgets";
+import { toast } from "sonner";
 
 interface CategoryManagementDialogProps {
   open: boolean;
@@ -31,7 +32,9 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryType, setNewCategoryType] = useState<"income" | "expense">("expense");
+  const [newCategoryBudget, setNewCategoryBudget] = useState("");
   const [newSubcategoryName, setNewSubcategoryName] = useState("");
+  const [newSubcategoryBudget, setNewSubcategoryBudget] = useState("");
   const [editedCategoryName, setEditedCategoryName] = useState("");
 
   const handleAddCategory = () => {
@@ -41,8 +44,28 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
       name: newCategoryName,
       type: newCategoryType,
     });
+
+    // If budget is provided, set it after category is created
+    if (newCategoryBudget && newCategoryType === 'expense') {
+      const budgetAmount = parseFloat(newCategoryBudget);
+      if (!isNaN(budgetAmount) && budgetAmount > 0) {
+        // Wait a bit for the category to be created
+        setTimeout(() => {
+          const newCategory = categories.find(c => c.name === newCategoryName && c.type === newCategoryType);
+          if (newCategory) {
+            upsertBudget({
+              category_id: newCategory.id,
+              budget_amount: budgetAmount,
+              month: currentMonth,
+              year: currentYear,
+            });
+          }
+        }, 500);
+      }
+    }
     
     setNewCategoryName("");
+    setNewCategoryBudget("");
     setShowAddCategory(false);
   };
 
@@ -63,6 +86,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
     });
 
     setNewSubcategoryName("");
+    setNewSubcategoryBudget("");
     setShowAddSubcategory(null);
   };
 
@@ -104,9 +128,25 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   </Select>
                 </div>
 
+                {newCategoryType === 'expense' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="categoryBudget">Budget (Optional, ₹)</Label>
+                    <Input
+                      id="categoryBudget"
+                      type="number"
+                      value={newCategoryBudget}
+                      onChange={(e) => setNewCategoryBudget(e.target.value)}
+                      placeholder="Enter budget amount"
+                    />
+                  </div>
+                )}
+
                 <div className="flex gap-2">
                   <Button onClick={handleAddCategory}>Add Category</Button>
-                  <Button variant="outline" onClick={() => setShowAddCategory(false)}>
+                  <Button variant="outline" onClick={() => {
+                    setShowAddCategory(false);
+                    setNewCategoryBudget("");
+                  }}>
                     Cancel
                   </Button>
                 </div>
@@ -140,6 +180,8 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   setShowAddSubcategory={setShowAddSubcategory}
                   newSubcategoryName={newSubcategoryName}
                   setNewSubcategoryName={setNewSubcategoryName}
+                  newSubcategoryBudget={newSubcategoryBudget}
+                  setNewSubcategoryBudget={setNewSubcategoryBudget}
                   handleAddSubcategory={handleAddSubcategory}
                   deleteSubcategory={deleteSubcategory}
                   upsertBudget={upsertBudget}
@@ -172,6 +214,8 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   setShowAddSubcategory={setShowAddSubcategory}
                   newSubcategoryName={newSubcategoryName}
                   setNewSubcategoryName={setNewSubcategoryName}
+                  newSubcategoryBudget={newSubcategoryBudget}
+                  setNewSubcategoryBudget={setNewSubcategoryBudget}
                   handleAddSubcategory={handleAddSubcategory}
                   deleteSubcategory={deleteSubcategory}
                   upsertBudget={upsertBudget}
@@ -189,9 +233,35 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 };
 
 // Subcategory Item Component
-const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, currentMonth, currentYear, subcategoryBudgets, categoryType }: any) => {
+const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, currentMonth, currentYear, subcategoryBudgets, categoryType, categoryBudget, allSubcategories }: any) => {
   const subBudget = subcategoryBudgets.find((sb: any) => sb.subcategory_id === sub.id);
   const [subBudgetAmount, setSubBudgetAmount] = useState(subBudget?.budget_amount?.toString() || '');
+
+  const handleSetBudget = () => {
+    const amount = parseFloat(subBudgetAmount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    // If category has a budget, validate the total
+    if (categoryBudget) {
+      const currentTotal = subcategoryBudgets
+        .filter((sb: any) => sb.subcategory_id !== sub.id && allSubcategories.some((s: any) => s.id === sb.subcategory_id))
+        .reduce((sum: number, sb: any) => sum + Number(sb.budget_amount), 0);
+      
+      const newTotal = currentTotal + amount;
+      
+      if (newTotal > Number(categoryBudget.budget_amount)) {
+        toast.error(`Subcategory budgets cannot exceed category budget of ₹${categoryBudget.budget_amount}. Current total: ₹${currentTotal}`);
+        return;
+      }
+    }
+
+    upsertSubcategoryBudget({
+      subcategory_id: sub.id,
+      budget_amount: amount,
+      month: currentMonth,
+      year: currentYear,
+    });
+  };
 
   return (
     <div className="p-2 bg-muted rounded-md space-y-2">
@@ -220,17 +290,7 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
           <Button
             size="sm"
             className="h-8"
-            onClick={() => {
-              const amount = parseFloat(subBudgetAmount);
-              if (!isNaN(amount) && amount > 0) {
-                upsertSubcategoryBudget({
-                  subcategory_id: sub.id,
-                  budget_amount: amount,
-                  month: currentMonth,
-                  year: currentYear,
-                });
-              }
-            }}
+            onClick={handleSetBudget}
           >
             Set
           </Button>
@@ -241,7 +301,7 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
 };
 
 // Category Card Component
-const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, deleteCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, handleAddSubcategory, deleteSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear }: any) => {
+const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, deleteCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, newSubcategoryBudget, setNewSubcategoryBudget, handleAddSubcategory, deleteSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear }: any) => {
   const { subcategories } = useSubcategoriesWithMutations(category.id);
   const { budgets } = useBudgets(currentMonth, currentYear);
   const { subcategoryBudgets } = useSubcategoryBudgets(currentMonth, currentYear);
@@ -350,6 +410,8 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
               currentYear={currentYear}
               subcategoryBudgets={subcategoryBudgets}
               categoryType={category.type}
+              categoryBudget={categoryBudget}
+              allSubcategories={subcategories}
             />
           ))}
         </div>
@@ -364,11 +426,23 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
             placeholder="Subcategory name"
             className="text-sm"
           />
+          {category.type === 'expense' && (
+            <Input
+              type="number"
+              value={newSubcategoryBudget}
+              onChange={(e) => setNewSubcategoryBudget(e.target.value)}
+              placeholder="Budget (Optional, ₹)"
+              className="text-sm"
+            />
+          )}
           <div className="flex gap-2">
             <Button size="sm" onClick={() => handleAddSubcategory(category.id)}>
               Add
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setShowAddSubcategory(null)}>
+            <Button size="sm" variant="outline" onClick={() => {
+              setShowAddSubcategory(null);
+              setNewSubcategoryBudget("");
+            }}>
               Cancel
             </Button>
           </div>
