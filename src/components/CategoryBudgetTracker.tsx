@@ -7,6 +7,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Button } from "@/components/ui/button";
 import { useBudgets } from "@/hooks/useBudgets";
 import { useTransactions } from "@/hooks/useTransactions";
+import { useSubcategoryBudgets } from "@/hooks/useSubcategoryBudgets";
+import { useSubcategories } from "@/hooks/useCategories";
 
 interface CategoryBudgetTrackerProps {
   month: number;
@@ -16,6 +18,7 @@ interface CategoryBudgetTrackerProps {
 export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProps) => {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const { budgets, isLoading: budgetsLoading } = useBudgets(month, year);
+  const { subcategoryBudgets } = useSubcategoryBudgets(month, year);
   const { data: transactions = [] } = useTransactions(month, year);
 
   const toggleCategory = (categoryId: string) => {
@@ -32,25 +35,46 @@ export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProp
 
 
 
-  // Calculate spending per category
-  const categorySpending = useMemo(() => {
-    const spending: Record<string, number> = {};
+  // Calculate spending per category and subcategory
+  const { categorySpending, subcategorySpending } = useMemo(() => {
+    const catSpending: Record<string, number> = {};
+    const subSpending: Record<string, number> = {};
     
     transactions
-      .filter(t => t.type === 'expense' && t.category_id)
+      .filter(t => t.type === 'expense')
       .forEach(t => {
-        const categoryId = t.category_id!;
-        spending[categoryId] = (spending[categoryId] || 0) + (t.converted_amount || t.amount);
+        if (t.category_id) {
+          const categoryId = t.category_id;
+          catSpending[categoryId] = (catSpending[categoryId] || 0) + (t.converted_amount || t.amount);
+        }
+        
+        if (t.subcategory_id) {
+          const subcategoryId = t.subcategory_id;
+          subSpending[subcategoryId] = (subSpending[subcategoryId] || 0) + (t.converted_amount || t.amount);
+        }
       });
     
-    return spending;
+    return { categorySpending: catSpending, subcategorySpending: subSpending };
   }, [transactions]);
 
-  // Combine budgets with spending data
+  // Combine budgets with spending data and subcategories
   const budgetData = useMemo(() => {
     return budgets.map(budget => {
       const spent = categorySpending[budget.category_id] || 0;
       const categoryName = budget.categories?.name || 'Unknown';
+      
+      // Get subcategory budgets for this category
+      const subcategoryBudgetsForCategory = subcategoryBudgets.filter(
+        sb => sb.subcategories?.category_id === budget.category_id
+      );
+      
+      const subcategories = subcategoryBudgetsForCategory.map(sb => ({
+        id: sb.id,
+        subcategoryId: sb.subcategory_id,
+        name: sb.subcategories?.name || 'Unknown',
+        spent: subcategorySpending[sb.subcategory_id] || 0,
+        budget: sb.budget_amount,
+      }));
       
       return {
         id: budget.id,
@@ -59,9 +83,10 @@ export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProp
         spent,
         budget: budget.budget_amount,
         autoReinitialize: budget.auto_reinitialize,
+        subcategories,
       };
     });
-  }, [budgets, categorySpending]);
+  }, [budgets, categorySpending, subcategoryBudgets, subcategorySpending]);
 
   const getProgressStatus = (spent: number, budget: number) => {
     const percentage = (spent / budget) * 100;
@@ -187,6 +212,53 @@ export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProp
                     </span>
                   </div>
                 </div>
+
+                {/* Subcategories */}
+                <CollapsibleContent>
+                  {category.subcategories && category.subcategories.length > 0 && (
+                    <div className="mt-3 ml-6 space-y-3 border-l-2 border-border pl-4">
+                      {category.subcategories.map((sub: any) => {
+                        const subPercentage = Math.min((sub.spent / sub.budget) * 100, 100);
+                        const subRemaining = sub.budget - sub.spent;
+                        const subStatus = getProgressStatus(sub.spent, sub.budget);
+
+                        return (
+                          <div key={sub.id} className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs md:text-sm text-muted-foreground">
+                                {sub.name}
+                              </span>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                {subStatus === "overspent" ? (
+                                  <Badge variant="destructive" className="text-xs">
+                                    Over by ₹{Math.abs(subRemaining).toFixed(2)}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                                    ₹{subRemaining.toFixed(2)} left
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <Progress
+                              value={subPercentage}
+                              className="h-1.5"
+                              indicatorClassName={getProgressColor(subStatus)}
+                            />
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>
+                                ₹{sub.spent.toFixed(2)} / ₹{sub.budget.toFixed(2)}
+                              </span>
+                              <span className={subStatus === "overspent" ? "text-destructive font-medium" : ""}>
+                                {subPercentage.toFixed(0)}%
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CollapsibleContent>
               </div>
             </Collapsible>
           );

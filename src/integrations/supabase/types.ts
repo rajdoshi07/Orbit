@@ -224,6 +224,44 @@ export type Database = {
           },
         ]
       }
+      subcategory_budgets: {
+        Row: {
+          budget_amount: number
+          created_at: string
+          id: string
+          month: number
+          subcategory_id: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          budget_amount: number
+          created_at?: string
+          id?: string
+          month: number
+          subcategory_id: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          budget_amount?: number
+          created_at?: string
+          id?: string
+          month?: number
+          subcategory_id?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subcategory_budgets_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "subcategories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number
