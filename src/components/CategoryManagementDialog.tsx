@@ -5,12 +5,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
-import { Plus, Trash2, Folder, ChevronRight, Edit, DollarSign } from "lucide-react";
+import { Plus, Trash2, Folder, ChevronRight, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCategoriesWithMutations, useSubcategoriesWithMutations } from "@/hooks/useCategoriesWithMutations";
 import { useBudgets } from "@/hooks/useBudgets";
 import { useSubcategoryBudgets } from "@/hooks/useSubcategoryBudgets";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface CategoryManagementDialogProps {
   open: boolean;
@@ -22,10 +25,12 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
   
-  const { categories, addCategory, updateCategory, deleteCategory } = useCategoriesWithMutations();
-  const { addSubcategory, deleteSubcategory } = useSubcategoriesWithMutations();
+  const { categories, isLoading: categoriesLoading } = useCategoriesWithMutations();
   const { upsertBudget } = useBudgets(currentMonth, currentYear);
   const { upsertSubcategoryBudget } = useSubcategoryBudgets(currentMonth, currentYear);
+  
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddSubcategory, setShowAddSubcategory] = useState<string | null>(null);
@@ -37,57 +42,137 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   const [newSubcategoryBudget, setNewSubcategoryBudget] = useState("");
   const [editedCategoryName, setEditedCategoryName] = useState("");
 
-  const handleAddCategory = () => {
+  const handleAddCategory = async () => {
     if (!newCategoryName.trim()) return;
-    
-    addCategory({
-      name: newCategoryName,
-      type: newCategoryType,
-    });
-
-    // If budget is provided, set it after category is created
-    if (newCategoryBudget && newCategoryType === 'expense') {
-      const budgetAmount = parseFloat(newCategoryBudget);
-      if (!isNaN(budgetAmount) && budgetAmount > 0) {
-        // Wait a bit for the category to be created
-        setTimeout(() => {
-          const newCategory = categories.find(c => c.name === newCategoryName && c.type === newCategoryType);
-          if (newCategory) {
-            upsertBudget({
-              category_id: newCategory.id,
-              budget_amount: budgetAmount,
-              month: currentMonth,
-              year: currentYear,
-            });
-          }
-        }, 500);
-      }
+    if (!user) {
+      toast.error('User not authenticated');
+      return;
     }
     
-    setNewCategoryName("");
-    setNewCategoryBudget("");
-    setShowAddCategory(false);
+    try {
+      // Insert category
+      const { data: newCategory, error: categoryError } = await supabase
+        .from('categories')
+        .insert({
+          name: newCategoryName,
+          type: newCategoryType,
+          created_by: user.id,
+        })
+        .select()
+        .single();
+
+      if (categoryError) throw categoryError;
+
+      // If budget is provided, set it
+      if (newCategoryBudget && newCategoryType === 'expense' && newCategory) {
+        const budgetAmount = parseFloat(newCategoryBudget);
+        if (!isNaN(budgetAmount) && budgetAmount > 0) {
+          upsertBudget({
+            category_id: newCategory.id,
+            budget_amount: budgetAmount,
+            month: currentMonth,
+            year: currentYear,
+          });
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      toast.success('Category added successfully!');
+      
+      setNewCategoryName("");
+      setNewCategoryBudget("");
+      setShowAddCategory(false);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to add category');
+    }
   };
 
-  const handleUpdateCategory = (id: string) => {
+  const handleUpdateCategory = async (id: string) => {
     if (!editedCategoryName.trim()) return;
     
-    updateCategory({ id, name: editedCategoryName });
-    setEditingCategory(null);
-    setEditedCategoryName("");
+    try {
+      const { error } = await supabase
+        .from('categories')
+        .update({ name: editedCategoryName })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      toast.success('Category updated successfully!');
+      setEditingCategory(null);
+      setEditedCategoryName("");
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update category');
+    }
   };
 
-  const handleAddSubcategory = (categoryId: string) => {
+  const handleAddSubcategory = async (categoryId: string) => {
     if (!newSubcategoryName.trim()) return;
 
-    addSubcategory({
-      name: newSubcategoryName,
-      category_id: categoryId,
-    });
+    try {
+      // Insert subcategory
+      const { data: newSubcategory, error: subcategoryError } = await supabase
+        .from('subcategories')
+        .insert({
+          name: newSubcategoryName,
+          category_id: categoryId,
+        })
+        .select()
+        .single();
 
-    setNewSubcategoryName("");
-    setNewSubcategoryBudget("");
-    setShowAddSubcategory(null);
+      if (subcategoryError) throw subcategoryError;
+
+      // If budget is provided, set it
+      if (newSubcategoryBudget && newSubcategory) {
+        const budgetAmount = parseFloat(newSubcategoryBudget);
+        if (!isNaN(budgetAmount) && budgetAmount > 0) {
+          // Validate against category budget if exists
+          const { budgets } = useBudgets(currentMonth, currentYear);
+          const categoryBudget = budgets.find(b => b.category_id === categoryId);
+          
+          if (categoryBudget) {
+            const { subcategoryBudgets } = useSubcategoryBudgets(currentMonth, currentYear);
+            const { data: allSubcategories } = await supabase
+              .from('subcategories')
+              .select('id')
+              .eq('category_id', categoryId);
+            
+            const currentTotal = subcategoryBudgets
+              .filter((sb: any) => allSubcategories?.some((s: any) => s.id === sb.subcategory_id))
+              .reduce((sum: number, sb: any) => sum + Number(sb.budget_amount), 0);
+            
+            const newTotal = currentTotal + budgetAmount;
+            
+            if (newTotal > Number(categoryBudget.budget_amount)) {
+              toast.error(`Subcategory budgets cannot exceed category budget of ₹${categoryBudget.budget_amount}. Current total: ₹${currentTotal}`);
+              queryClient.invalidateQueries({ queryKey: ['subcategories'] });
+              toast.success('Subcategory added successfully!');
+              setNewSubcategoryName("");
+              setNewSubcategoryBudget("");
+              setShowAddSubcategory(null);
+              return;
+            }
+          }
+
+          upsertSubcategoryBudget({
+            subcategory_id: newSubcategory.id,
+            budget_amount: budgetAmount,
+            month: currentMonth,
+            year: currentYear,
+          });
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['subcategories'] });
+      toast.success('Subcategory added successfully!');
+
+      setNewSubcategoryName("");
+      setNewSubcategoryBudget("");
+      setShowAddSubcategory(null);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to add subcategory');
+    }
   };
 
   const expenseCategories = categories.filter((cat) => cat.type === "expense");
@@ -175,7 +260,6 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   setEditingCategory={setEditingCategory}
                   setEditedCategoryName={setEditedCategoryName}
                   handleUpdateCategory={handleUpdateCategory}
-                  deleteCategory={deleteCategory}
                   showAddSubcategory={showAddSubcategory}
                   setShowAddSubcategory={setShowAddSubcategory}
                   newSubcategoryName={newSubcategoryName}
@@ -183,7 +267,6 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   newSubcategoryBudget={newSubcategoryBudget}
                   setNewSubcategoryBudget={setNewSubcategoryBudget}
                   handleAddSubcategory={handleAddSubcategory}
-                  deleteSubcategory={deleteSubcategory}
                   upsertBudget={upsertBudget}
                   upsertSubcategoryBudget={upsertSubcategoryBudget}
                   currentMonth={currentMonth}
@@ -209,7 +292,6 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   setEditingCategory={setEditingCategory}
                   setEditedCategoryName={setEditedCategoryName}
                   handleUpdateCategory={handleUpdateCategory}
-                  deleteCategory={deleteCategory}
                   showAddSubcategory={showAddSubcategory}
                   setShowAddSubcategory={setShowAddSubcategory}
                   newSubcategoryName={newSubcategoryName}
@@ -217,7 +299,6 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   newSubcategoryBudget={newSubcategoryBudget}
                   setNewSubcategoryBudget={setNewSubcategoryBudget}
                   handleAddSubcategory={handleAddSubcategory}
-                  deleteSubcategory={deleteSubcategory}
                   upsertBudget={upsertBudget}
                   upsertSubcategoryBudget={upsertSubcategoryBudget}
                   currentMonth={currentMonth}
@@ -266,9 +347,14 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
   return (
     <div className="p-2 bg-muted rounded-md space-y-2">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-1">
           <ChevronRight className="h-4 w-4" />
           <span className="text-sm">{sub.name}</span>
+          {subBudget && categoryType === 'expense' && (
+            <Badge variant="outline" className="ml-2 text-xs">
+              Target: ₹{subBudget.budget_amount}
+            </Badge>
+          )}
         </div>
         <Button
           variant="ghost"
@@ -301,13 +387,48 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
 };
 
 // Category Card Component
-const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, deleteCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, newSubcategoryBudget, setNewSubcategoryBudget, handleAddSubcategory, deleteSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear }: any) => {
+const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, newSubcategoryBudget, setNewSubcategoryBudget, handleAddSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear }: any) => {
+  const queryClient = useQueryClient();
   const { subcategories } = useSubcategoriesWithMutations(category.id);
   const { budgets } = useBudgets(currentMonth, currentYear);
   const { subcategoryBudgets } = useSubcategoryBudgets(currentMonth, currentYear);
   
   const categoryBudget = budgets.find(b => b.category_id === category.id);
   const [categoryBudgetAmount, setCategoryBudgetAmount] = useState(categoryBudget?.budget_amount?.toString() || '');
+  
+  const handleDeleteCategory = async () => {
+    try {
+      const { error } = await supabase
+        .from('categories')
+        .delete()
+        .eq('id', category.id);
+
+      if (error) throw error;
+      
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['subcategories'] });
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      toast.success('Category deleted successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete category');
+    }
+  };
+  
+  const handleDeleteSubcategory = async (subcategoryId: string) => {
+    try {
+      const { error } = await supabase
+        .from('subcategories')
+        .delete()
+        .eq('id', subcategoryId);
+
+      if (error) throw error;
+      
+      queryClient.invalidateQueries({ queryKey: ['subcategories'] });
+      toast.success('Subcategory deleted successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete subcategory');
+    }
+  };
 
   return (
     <Card className="p-4">
@@ -335,9 +456,14 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-1">
               <Folder className={`h-5 w-5 ${category.type === 'expense' ? 'text-warning' : 'text-success'}`} />
               <span className="font-semibold">{category.name}</span>
+              {categoryBudget && category.type === 'expense' && (
+                <Badge variant="outline" className="ml-2 text-xs">
+                  Target: ₹{categoryBudget.budget_amount}
+                </Badge>
+              )}
             </div>
             <div className="flex gap-2">
               <Button
@@ -353,7 +479,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => deleteCategory(category.id)}
+                onClick={handleDeleteCategory}
               >
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
@@ -362,40 +488,6 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
         )}
       </div>
 
-      {/* Category Budget */}
-      {category.type === 'expense' && (
-        <div className="ml-7 mb-3 p-3 bg-primary/5 rounded-md border border-primary/20">
-          <Label className="text-xs mb-2 flex items-center gap-1">
-            <DollarSign className="h-3 w-3" />
-            Category Budget (₹)
-          </Label>
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              placeholder="Enter budget"
-              value={categoryBudgetAmount}
-              onChange={(e) => setCategoryBudgetAmount(e.target.value)}
-              className="text-sm"
-            />
-            <Button
-              size="sm"
-              onClick={() => {
-                const amount = parseFloat(categoryBudgetAmount);
-                if (!isNaN(amount) && amount > 0) {
-                  upsertBudget({
-                    category_id: category.id,
-                    budget_amount: amount,
-                    month: currentMonth,
-                    year: currentYear,
-                  });
-                }
-              }}
-            >
-              Set
-            </Button>
-          </div>
-        </div>
-      )}
 
       {/* Subcategories */}
       {subcategories.length > 0 && (
@@ -404,7 +496,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
             <SubcategoryItem
               key={sub.id}
               sub={sub}
-              deleteSubcategory={deleteSubcategory}
+              deleteSubcategory={handleDeleteSubcategory}
               upsertSubcategoryBudget={upsertSubcategoryBudget}
               currentMonth={currentMonth}
               currentYear={currentYear}
