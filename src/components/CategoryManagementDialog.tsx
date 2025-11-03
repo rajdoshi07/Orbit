@@ -127,34 +127,6 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
       if (newSubcategoryBudget && newSubcategory) {
         const budgetAmount = parseFloat(newSubcategoryBudget);
         if (!isNaN(budgetAmount) && budgetAmount > 0) {
-          // Validate against category budget if exists
-          const { budgets } = useBudgets(currentMonth, currentYear);
-          const categoryBudget = budgets.find(b => b.category_id === categoryId);
-          
-          if (categoryBudget) {
-            const { subcategoryBudgets } = useSubcategoryBudgets(currentMonth, currentYear);
-            const { data: allSubcategories } = await supabase
-              .from('subcategories')
-              .select('id')
-              .eq('category_id', categoryId);
-            
-            const currentTotal = subcategoryBudgets
-              .filter((sb: any) => allSubcategories?.some((s: any) => s.id === sb.subcategory_id))
-              .reduce((sum: number, sb: any) => sum + Number(sb.budget_amount), 0);
-            
-            const newTotal = currentTotal + budgetAmount;
-            
-            if (newTotal > Number(categoryBudget.budget_amount)) {
-              toast.error(`Subcategory budgets cannot exceed category budget of ₹${categoryBudget.budget_amount}. Current total: ₹${currentTotal}`);
-              queryClient.invalidateQueries({ queryKey: ['subcategories'] });
-              toast.success('Subcategory added successfully!');
-              setNewSubcategoryName("");
-              setNewSubcategoryBudget("");
-              setShowAddSubcategory(null);
-              return;
-            }
-          }
-
           upsertSubcategoryBudget({
             subcategory_id: newSubcategory.id,
             budget_amount: budgetAmount,
