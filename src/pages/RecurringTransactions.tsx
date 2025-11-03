@@ -3,9 +3,11 @@ import { DashboardHeader } from "@/components/DashboardHeader";
 import { RecurringTransactionsList } from "@/components/RecurringTransactionsList";
 import { AddRecurringTransactionDialog } from "@/components/AddRecurringTransactionDialog";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const RecurringTransactions = () => {
+  const navigate = useNavigate();
   const [showAddDialog, setShowAddDialog] = useState(false);
 
   return (
@@ -13,6 +15,15 @@ const RecurringTransactions = () => {
       <DashboardHeader />
       
       <main className="container mx-auto px-4 py-8 max-w-6xl">
+        <Button
+          variant="ghost"
+          onClick={() => navigate("/dashboard")}
+          className="mb-4 gap-2"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Dashboard
+        </Button>
+        
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-3xl font-bold mb-2">Recurring Transactions</h1>

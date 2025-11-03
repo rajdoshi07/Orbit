@@ -10,6 +10,7 @@ import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
 import { ExpenseDetailDialog } from "@/components/ExpenseDetailDialog";
 import { TransactionList } from "@/components/TransactionList";
+import { MembersListDialog } from "@/components/MembersListDialog";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +28,7 @@ const Dashboard = () => {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isIncomeDetailOpen, setIsIncomeDetailOpen] = useState(false);
   const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
+  const [isMembersListOpen, setIsMembersListOpen] = useState(false);
   
   // Get current month and year
   const currentDate = new Date();
@@ -208,12 +210,16 @@ const Dashboard = () => {
             <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
 
-          <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-shadow">
+          <Card 
+            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+            onClick={() => setIsMembersListOpen(true)}
+          >
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs md:text-sm text-muted-foreground">Members</span>
               <Users className="h-4 w-4 md:h-5 md:w-5 text-accent" />
             </div>
             <div className="text-xl md:text-3xl font-bold">{stats.members}</div>
+            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
         </div>
 
@@ -351,6 +357,11 @@ const Dashboard = () => {
         year={selectedYear}
         totalExpense={stats.totalExpenses}
         expenseTransactions = {stats.expenseTransactions}
+      />
+      
+      <MembersListDialog
+        open={isMembersListOpen}
+        onOpenChange={setIsMembersListOpen}
       />
     </div>
   );

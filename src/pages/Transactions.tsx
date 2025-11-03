@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Trash2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Trash2, Save, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useTransactions, useUpdateTransaction, useDeleteTransaction } from '@/hooks/useTransactions';
+import { toast } from 'sonner';
 import {
   Select,
   SelectContent,
@@ -14,12 +16,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 const Transactions = () => {
   const navigate = useNavigate();
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear().toString());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  
+  const updateMutation = useUpdateTransaction();
+  const deleteMutation = useDeleteTransaction();
 
   const months = [
     { value: '0', label: 'January' },
@@ -70,6 +89,57 @@ const Transactions = () => {
   const sortedDates = Object.keys(groupedTransactions).sort((a, b) => {
     return new Date(b).getTime() - new Date(a).getTime();
   });
+
+  const handleEdit = (transaction: typeof transactions[0]) => {
+    setEditingId(transaction.id);
+    setEditAmount(transaction.amount.toString());
+    setEditDescription(transaction.description || "");
+  };
+
+  const handleSave = async (id: string) => {
+    const amount = parseFloat(editAmount);
+    if (isNaN(amount) || amount <= 0) {
+      toast.error("Please enter a valid amount");
+      return;
+    }
+
+    updateMutation.mutate(
+      {
+        id,
+        amount,
+        description: editDescription,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Transaction updated successfully!");
+          setEditingId(null);
+        },
+        onError: () => {
+          toast.error("Failed to update transaction");
+        },
+      }
+    );
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+
+    deleteMutation.mutate(deleteId, {
+      onSuccess: () => {
+        toast.success("Transaction deleted successfully!");
+        setDeleteId(null);
+      },
+      onError: () => {
+        toast.error("Failed to delete transaction");
+      },
+    });
+  };
+
+  const handleCancel = () => {
+    setEditingId(null);
+    setEditAmount("");
+    setEditDescription("");
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
@@ -133,7 +203,7 @@ const Transactions = () => {
                       key={transaction.id}
                       className="p-4 hover:bg-accent/5 transition-colors"
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-start gap-4">
                         <div
                           className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
                             transaction.type === 'income'
@@ -149,56 +219,101 @@ const Transactions = () => {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <p className="font-semibold truncate">
-                              {transaction.description || 'No description'}
-                            </p>
-                            {transaction.categories && (
-                              <Badge variant="outline" className="text-xs">
-                                {transaction.categories.name}
-                              </Badge>
-                            )}
-                            {transaction.subcategories && (
-                              <Badge variant="secondary" className="text-xs">
-                                {transaction.subcategories.name}
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            {transaction.profiles && (
-                              <>
-                                <Avatar className="h-5 w-5">
-                                  <AvatarFallback className="text-xs">
-                                    {transaction.profiles.full_name[0]}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <span>{transaction.profiles.full_name}</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`text-lg font-bold ${
-                              transaction.type === 'income'
-                                ? 'text-success'
-                                : 'text-warning'
-                            }`}
-                          >
-                            {transaction.type === 'income' ? '+' : '-'}₹
-                            {(transaction.converted_amount || transaction.amount).toFixed(2)}
-                          </div>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          {editingId === transaction.id ? (
+                            <div className="space-y-3">
+                              <Input
+                                type="number"
+                                value={editAmount}
+                                onChange={(e) => setEditAmount(e.target.value)}
+                                placeholder="Amount"
+                                className="w-full"
+                              />
+                              <Input
+                                value={editDescription}
+                                onChange={(e) => setEditDescription(e.target.value)}
+                                placeholder="Description"
+                                className="w-full"
+                              />
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleSave(transaction.id)}
+                                  disabled={updateMutation.isPending}
+                                >
+                                  <Save className="h-4 w-4 mr-1" />
+                                  Save
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={handleCancel}
+                                >
+                                  <X className="h-4 w-4 mr-1" />
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-start gap-2 mb-2">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-base truncate">
+                                    {transaction.description || 'No description'}
+                                  </p>
+                                  <div className="flex gap-1 mt-1">
+                                    {transaction.categories && (
+                                      <Badge variant="outline" className="text-xs w-fit">
+                                        {transaction.categories.name}
+                                      </Badge>
+                                    )}
+                                    {transaction.subcategories && (
+                                      <Badge variant="secondary" className="text-xs w-fit">
+                                        {transaction.subcategories.name}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <div
+                                    className={`text-lg font-bold flex-shrink-0 ${
+                                      transaction.type === 'income'
+                                        ? 'text-success'
+                                        : 'text-warning'
+                                    }`}
+                                  >
+                                    {transaction.type === 'income' ? '+' : '-'}₹
+                                    {(transaction.converted_amount || transaction.amount).toFixed(2)}
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleEdit(transaction)}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setDeleteId(transaction.id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                {transaction.profiles && (
+                                  <>
+                                    <Avatar className="h-5 w-5">
+                                      <AvatarFallback className="text-xs">
+                                        {transaction.profiles.full_name[0]}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <span>{transaction.profiles.full_name}</span>
+                                  </>
+                                )}
+                              </div>
+                            </>
+                          )}
                         </div>
                       </div>
                     </Card>
@@ -209,6 +324,21 @@ const Transactions = () => {
           </div>
         )}
       </div>
+
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Transaction?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the transaction.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
