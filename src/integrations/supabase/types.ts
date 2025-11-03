@@ -14,8 +14,106 @@ export type Database = {
   }
   public: {
     Tables: {
+      budget_book_invites: {
+        Row: {
+          budget_book_id: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          token: string
+          used_at: string | null
+        }
+        Insert: {
+          budget_book_id: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by: string
+          token?: string
+          used_at?: string | null
+        }
+        Update: {
+          budget_book_id?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          token?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_book_invites_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_book_members: {
+        Row: {
+          budget_book_id: string
+          id: string
+          joined_at: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          budget_book_id: string
+          id?: string
+          joined_at?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          budget_book_id?: string
+          id?: string
+          joined_at?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_book_members_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_books: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
+          budget_book_id: string | null
           color: string | null
           created_at: string
           created_by: string | null
@@ -25,6 +123,7 @@ export type Database = {
           type: Database["public"]["Enums"]["category_type"]
         }
         Insert: {
+          budget_book_id?: string | null
           color?: string | null
           created_at?: string
           created_by?: string | null
@@ -34,6 +133,7 @@ export type Database = {
           type: Database["public"]["Enums"]["category_type"]
         }
         Update: {
+          budget_book_id?: string | null
           color?: string | null
           created_at?: string
           created_by?: string | null
@@ -43,6 +143,13 @@ export type Database = {
           type?: Database["public"]["Enums"]["category_type"]
         }
         Relationships: [
+          {
+            foreignKeyName: "categories_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "categories_created_by_fkey"
             columns: ["created_by"]
@@ -56,6 +163,7 @@ export type Database = {
         Row: {
           auto_reinitialize: boolean
           budget_amount: number
+          budget_book_id: string | null
           category_id: string
           created_at: string
           fixed_amount: number | null
@@ -68,6 +176,7 @@ export type Database = {
         Insert: {
           auto_reinitialize?: boolean
           budget_amount: number
+          budget_book_id?: string | null
           category_id: string
           created_at?: string
           fixed_amount?: number | null
@@ -80,6 +189,7 @@ export type Database = {
         Update: {
           auto_reinitialize?: boolean
           budget_amount?: number
+          budget_book_id?: string | null
           category_id?: string
           created_at?: string
           fixed_amount?: number | null
@@ -90,6 +200,13 @@ export type Database = {
           year?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "category_budgets_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "category_budgets_category_id_fkey"
             columns: ["category_id"]
@@ -126,6 +243,7 @@ export type Database = {
       recurring_transactions: {
         Row: {
           amount: number
+          budget_book_id: string | null
           category_id: string | null
           created_at: string
           currency: string
@@ -144,6 +262,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          budget_book_id?: string | null
           category_id?: string | null
           created_at?: string
           currency?: string
@@ -162,6 +281,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          budget_book_id?: string | null
           category_id?: string | null
           created_at?: string
           currency?: string
@@ -179,6 +299,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "recurring_transactions_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "recurring_transactions_category_id_fkey"
             columns: ["category_id"]
@@ -227,6 +354,7 @@ export type Database = {
       subcategory_budgets: {
         Row: {
           budget_amount: number
+          budget_book_id: string | null
           created_at: string
           id: string
           month: number
@@ -236,6 +364,7 @@ export type Database = {
         }
         Insert: {
           budget_amount: number
+          budget_book_id?: string | null
           created_at?: string
           id?: string
           month: number
@@ -245,6 +374,7 @@ export type Database = {
         }
         Update: {
           budget_amount?: number
+          budget_book_id?: string | null
           created_at?: string
           id?: string
           month?: number
@@ -253,6 +383,13 @@ export type Database = {
           year?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "subcategory_budgets_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "subcategory_budgets_subcategory_id_fkey"
             columns: ["subcategory_id"]
@@ -265,6 +402,7 @@ export type Database = {
       transactions: {
         Row: {
           amount: number
+          budget_book_id: string | null
           category_id: string | null
           converted_amount: number | null
           created_at: string
@@ -279,6 +417,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          budget_book_id?: string | null
           category_id?: string | null
           converted_amount?: number | null
           created_at?: string
@@ -293,6 +432,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          budget_book_id?: string | null
           category_id?: string | null
           converted_amount?: number | null
           created_at?: string
@@ -306,6 +446,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "transactions_budget_book_id_fkey"
+            columns: ["budget_book_id"]
+            isOneToOne: false
+            referencedRelation: "budget_books"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "transactions_category_id_fkey"
             columns: ["category_id"]
@@ -365,6 +512,14 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_budget_book_admin: {
+        Args: { _budget_book_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_budget_book_member: {
+        Args: { _budget_book_id: string; _user_id: string }
         Returns: boolean
       }
     }

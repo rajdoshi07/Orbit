@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
 export interface CategoryBudget {
   id: string;
@@ -19,26 +20,28 @@ export interface CategoryBudget {
 
 export const useBudgets = (month: number, year: number) => {
   const queryClient = useQueryClient();
+  const { currentBudgetBook } = useBudgetBook();
 
   const budgetsQuery = useQuery({
-    queryKey: ['budgets', month, year],
+    queryKey: ['budgets', month, year, currentBudgetBook?.id],
     queryFn: async () => {
+      if (!currentBudgetBook) return [];
+      
       const { data, error } = await supabase
         .from('category_budgets')
         .select(`
           *,
           categories(name, type)
         `)
+        .eq('budget_book_id', currentBudgetBook.id)
         .eq('month', month)
         .eq('year', year);
 
       if (error) throw error;
       return data as CategoryBudget[];
     },
+    enabled: !!currentBudgetBook,
   });
-
-
-
 
   console.log(budgetsQuery.data);
 
@@ -52,6 +55,8 @@ export const useBudgets = (month: number, year: number) => {
       income_percentage?: number | null;
       fixed_amount?: number | null;
     }) => {
+      if (!currentBudgetBook) throw new Error('No budget book selected');
+
       const { data, error } = await supabase
         .from('category_budgets')
         .upsert(
@@ -60,6 +65,7 @@ export const useBudgets = (month: number, year: number) => {
             budget_amount: budget.budget_amount,
             month: budget.month,
             year: budget.year,
+            budget_book_id: currentBudgetBook.id,
             auto_reinitialize: budget.auto_reinitialize ?? true,
             income_percentage: budget.income_percentage ?? null,
             fixed_amount: budget.fixed_amount ?? null,

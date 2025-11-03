@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
+import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
 export interface Category {
   id: string;
@@ -19,19 +20,24 @@ export interface Subcategory {
 
 export const useCategoriesWithMutations = () => {
   const { user } = useAuth();
+  const { currentBudgetBook } = useBudgetBook();
   const queryClient = useQueryClient();
 
   const categoriesQuery = useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', currentBudgetBook?.id],
     queryFn: async () => {
+      if (!currentBudgetBook) return [];
+      
       const { data, error } = await supabase
         .from('categories')
         .select('*')
+        .eq('budget_book_id', currentBudgetBook.id)
         .order('name');
 
       if (error) throw error;
       return data as Category[];
     },
+    enabled: !!currentBudgetBook,
   });
 
   const addCategoryMutation = useMutation({
@@ -42,12 +48,14 @@ export const useCategoriesWithMutations = () => {
       color?: string;
     }) => {
       if (!user) throw new Error('User not authenticated');
+      if (!currentBudgetBook) throw new Error('No budget book selected');
 
       const { data, error } = await supabase
         .from('categories')
         .insert({
           name: category.name,
           type: category.type,
+          budget_book_id: currentBudgetBook.id,
           icon: category.icon || null,
           color: category.color || null,
           created_by: user.id,

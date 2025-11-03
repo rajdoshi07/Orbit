@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
 export interface Transaction {
   id: string;
@@ -27,11 +28,12 @@ export interface Transaction {
 
 export const useTransactions = (month: number, year: number) => {
   const { user } = useAuth();
+  const { currentBudgetBook } = useBudgetBook();
 
   return useQuery({
-    queryKey: ['transactions', month, year],
+    queryKey: ['transactions', month, year, currentBudgetBook?.id],
     queryFn: async () => {
-      if (!user) return [];
+      if (!user || !currentBudgetBook) return [];
       
       const startDate = new Date(year, month, 1);
       const endDate = new Date(year, month + 1, 0, 23, 59, 59);
@@ -44,6 +46,7 @@ export const useTransactions = (month: number, year: number) => {
           categories(name),
           subcategories(name)
         `)
+        .eq('budget_book_id', currentBudgetBook.id)
         .gte('transaction_date', startDate.toISOString())
         .lte('transaction_date', endDate.toISOString())
         .order('transaction_date', { ascending: false });
@@ -51,12 +54,13 @@ export const useTransactions = (month: number, year: number) => {
       if (error) throw error;
       return data as Transaction[];
     },
-    enabled: !!user,
+    enabled: !!user && !!currentBudgetBook,
   });
 };
 
 export const useAddTransaction = () => {
   const { user } = useAuth();
+  const { currentBudgetBook } = useBudgetBook();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -71,12 +75,14 @@ export const useAddTransaction = () => {
       transaction_date: string;
     }) => {
       if (!user) throw new Error('User not authenticated');
+      if (!currentBudgetBook) throw new Error('No budget book selected');
 
       const { data, error } = await supabase
         .from('transactions')
         .insert({
           ...transaction,
           user_id: user.id,
+          budget_book_id: currentBudgetBook.id,
         })
         .select()
         .single();

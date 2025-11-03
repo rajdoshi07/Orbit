@@ -3,6 +3,15 @@ import { LogOut, Settings, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { BudgetBookSelector } from "./BudgetBookSelector";
+import { CreateBudgetBookDialog } from "./CreateBudgetBookDialog";
+import { InviteMemberDialog } from "./InviteMemberDialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export const DashboardHeader = () => {
   const navigate = useNavigate();
@@ -29,9 +38,28 @@ export const DashboardHeader = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon">
-              <Settings className="h-5 w-5" />
-            </Button>
+            <BudgetBookSelector />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <Settings className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <div className="flex items-center gap-2 cursor-pointer">
+                    <CreateBudgetBookDialog />
+                    <span>Create Budget Book</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <div className="flex items-center gap-2 cursor-pointer">
+                    <InviteMemberDialog />
+                    <span>Invite Member</span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="h-5 w-5" />
             </Button>

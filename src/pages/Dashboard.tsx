@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
 import { DashboardHeader } from "@/components/DashboardHeader";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
+import { EmptyBudgetBookState } from "@/components/EmptyBudgetBookState";
 import { CategoryManagementDialog } from "@/components/CategoryManagementDialog";
 import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
@@ -23,12 +25,35 @@ import {
 } from "@/components/ui/select";
 
 const Dashboard = () => {
+  const { currentBudgetBook, isLoading: budgetBookLoading } = useBudgetBook();
   const navigate = useNavigate();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isIncomeDetailOpen, setIsIncomeDetailOpen] = useState(false);
   const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
   const [isMembersListOpen, setIsMembersListOpen] = useState(false);
+
+  // Show loading while budget books are being fetched
+  if (budgetBookLoading) {
+    return (
+      <>
+        <DashboardHeader />
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">Loading...</div>
+        </div>
+      </>
+    );
+  }
+
+  // Show empty state if no budget book is selected
+  if (!currentBudgetBook) {
+    return (
+      <>
+        <DashboardHeader />
+        <EmptyBudgetBookState />
+      </>
+    );
+  }
   
   // Get current month and year
   const currentDate = new Date();

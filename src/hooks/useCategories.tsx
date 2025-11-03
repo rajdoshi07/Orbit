@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
 export interface Category {
   id: string;
@@ -16,17 +17,23 @@ export interface Subcategory {
 }
 
 export const useCategories = () => {
+  const { currentBudgetBook } = useBudgetBook();
+  
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', currentBudgetBook?.id],
     queryFn: async () => {
+      if (!currentBudgetBook) return [];
+      
       const { data, error } = await supabase
         .from('categories')
         .select('*')
+        .eq('budget_book_id', currentBudgetBook.id)
         .order('name');
 
       if (error) throw error;
       return data as Category[];
     },
+    enabled: !!currentBudgetBook,
   });
 };
 

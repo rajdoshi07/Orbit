@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
+import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
 export interface RecurringTransaction {
   id: string;
@@ -29,12 +30,13 @@ export interface RecurringTransaction {
 
 export const useRecurringTransactions = () => {
   const { user } = useAuth();
+  const { currentBudgetBook } = useBudgetBook();
   const queryClient = useQueryClient();
 
   const recurringQuery = useQuery({
-    queryKey: ['recurring_transactions'],
+    queryKey: ['recurring_transactions', currentBudgetBook?.id],
     queryFn: async () => {
-      if (!user) return [];
+      if (!user || !currentBudgetBook) return [];
 
       const { data, error } = await supabase
         .from('recurring_transactions')
@@ -43,12 +45,13 @@ export const useRecurringTransactions = () => {
           categories(name),
           subcategories(name)
         `)
+        .eq('budget_book_id', currentBudgetBook.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as RecurringTransaction[];
     },
-    enabled: !!user,
+    enabled: !!user && !!currentBudgetBook,
   });
 
   const addRecurringMutation = useMutation({
@@ -64,6 +67,7 @@ export const useRecurringTransactions = () => {
       end_date?: string;
     }) => {
       if (!user) throw new Error('User not authenticated');
+      if (!currentBudgetBook) throw new Error('No budget book selected');
 
       // Calculate next execution date
       const startDate = new Date(transaction.start_date);
@@ -74,6 +78,7 @@ export const useRecurringTransactions = () => {
         .insert({
           ...transaction,
           user_id: user.id,
+          budget_book_id: currentBudgetBook.id,
           next_execution_at: nextExecution.toISOString(),
         })
         .select()
@@ -144,6 +149,7 @@ export const useRecurringTransactions = () => {
 
 export const useAddRecurringTransaction = () => {
   const { user } = useAuth();
+  const { currentBudgetBook } = useBudgetBook();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -161,12 +167,14 @@ export const useAddRecurringTransaction = () => {
       is_active: boolean;
     }) => {
       if (!user) throw new Error('User not authenticated');
+      if (!currentBudgetBook) throw new Error('No budget book selected');
 
       const { data, error } = await supabase
         .from('recurring_transactions')
         .insert({
           ...transaction,
           user_id: user.id,
+          budget_book_id: currentBudgetBook.id,
         })
         .select()
         .single();

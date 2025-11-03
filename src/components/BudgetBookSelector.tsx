@@ -1,0 +1,46 @@
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
+import { BookOpen, Check } from "lucide-react";
+
+export const BudgetBookSelector = () => {
+  const { currentBudgetBook, budgetBooks, setCurrentBudgetBook } = useBudgetBook();
+
+  if (budgetBooks.length === 0) return null;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="gap-2">
+          <BookOpen className="h-4 w-4" />
+          {currentBudgetBook?.name || 'Select Budget Book'}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>Switch Budget Book</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {budgetBooks.map((book) => (
+          <DropdownMenuItem
+            key={book.id}
+            onClick={() => setCurrentBudgetBook(book)}
+            className="cursor-pointer"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span>{book.name}</span>
+              {currentBudgetBook?.id === book.id && (
+                <Check className="h-4 w-4" />
+              )}
+            </div>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
