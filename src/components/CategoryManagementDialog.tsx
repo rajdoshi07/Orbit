@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 interface CategoryManagementDialogProps {
   open: boolean;
@@ -31,6 +32,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const currentBudgetBook = useBudgetBook().currentBudgetBook;
 
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddSubcategory, setShowAddSubcategory] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
           name: newCategoryName,
           type: newCategoryType,
           created_by: user.id,
+          budget_book_id: currentBudgetBook.id
         })
         .select()
         .single();
@@ -71,7 +74,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
             category_id: newCategory.id,
             budget_amount: budgetAmount,
             month: currentMonth,
-            year: currentYear,
+            year: currentYear
           });
         }
       }
@@ -131,7 +134,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
             subcategory_id: newSubcategory.id,
             budget_amount: budgetAmount,
             month: currentMonth,
-            year: currentYear,
+            year: currentYear
           });
         }
       }

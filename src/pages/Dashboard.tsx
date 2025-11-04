@@ -33,27 +33,7 @@ const Dashboard = () => {
   const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
   const [isMembersListOpen, setIsMembersListOpen] = useState(false);
 
-  // Show loading while budget books are being fetched
-  if (budgetBookLoading) {
-    return (
-      <>
-        <DashboardHeader />
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center">Loading...</div>
-        </div>
-      </>
-    );
-  }
-
-  // Show empty state if no budget book is selected
-  if (!currentBudgetBook) {
-    return (
-      <>
-        <DashboardHeader />
-        <EmptyBudgetBookState />
-      </>
-    );
-  }
+  
   
   // Get current month and year
   const currentDate = new Date();
@@ -104,6 +84,7 @@ const Dashboard = () => {
     },
   });
 
+
   // Calculate stats for selected month
   const stats = useMemo(() => {
     const income = transactions
@@ -140,6 +121,30 @@ const Dashboard = () => {
       balance: stats.balance,
     };
   }, [stats]);
+
+
+
+  // Show loading while budget books are being fetched
+  if (budgetBookLoading) {
+    return (
+      <>
+        <DashboardHeader />
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">Loading...</div>
+        </div>
+      </>
+    );
+  }
+
+  // Show empty state if no budget book is selected
+  if (!currentBudgetBook) {
+    return (
+      <>
+        <DashboardHeader />
+        <EmptyBudgetBookState />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-24 md:pb-8">
@@ -253,6 +258,7 @@ const Dashboard = () => {
         <CategoryBudgetTracker 
           month={parseInt(selectedMonth)} 
           year={parseInt(selectedYear)} 
+          budgetBookId = {currentBudgetBook.id}      
 /></Card>
 
         {/* Recent Transactions */}

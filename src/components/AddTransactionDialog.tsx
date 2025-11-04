@@ -176,7 +176,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                 id="description"
                 name="description"
                 placeholder="What was this for?"
-                required
+                //required
               />
             </div>
 

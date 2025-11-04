@@ -13,9 +13,10 @@ import { useSubcategories } from "@/hooks/useCategories";
 interface CategoryBudgetTrackerProps {
   month: number;
   year: number;
+  budgetBookId: string
 }
 
-export const CategoryBudgetTracker = ({ month, year }: CategoryBudgetTrackerProps) => {
+export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudgetTrackerProps) => {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const { budgets, isLoading: budgetsLoading } = useBudgets(month, year);
   const { subcategoryBudgets } = useSubcategoryBudgets(month, year);
