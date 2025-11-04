@@ -28,13 +28,29 @@ export const MembersListDialog = ({
     queryFn: async () => {
       if (!currentBudgetBook) return [];
       
-      const { data, error } = await supabase
+      // Get budget book members
+      const { data: membersData, error: membersError } = await supabase
         .from('budget_book_members')
-        .select('*, profiles!budget_book_members_user_id_fkey(*)')
+        .select('*')
         .eq('budget_book_id', currentBudgetBook.id);
       
-      if (error) throw error;
-      return data || [];
+      if (membersError) throw membersError;
+      if (!membersData || membersData.length === 0) return [];
+      
+      // Get profiles for these members
+      const userIds = membersData.map(m => m.user_id);
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('id', userIds);
+      
+      if (profilesError) throw profilesError;
+      
+      // Combine the data
+      return membersData.map(member => ({
+        ...member,
+        profile: profilesData?.find(p => p.id === member.user_id)
+      }));
     },
     enabled: !!currentBudgetBook,
   });
@@ -62,13 +78,13 @@ export const MembersListDialog = ({
                 >
                   <div className="flex items-center gap-4">
                     <Avatar className="h-12 w-12">
-                      <AvatarImage src={member.profiles?.avatar_url || undefined} />
+                      <AvatarImage src={member.profile?.avatar_url || undefined} />
                       <AvatarFallback className="text-lg font-semibold">
-                        {member.profiles?.full_name?.[0] || "?"}
+                        {member.profile?.full_name?.[0] || "?"}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1">
-                      <p className="font-semibold text-base">{member.profiles?.full_name}</p>
+                      <p className="font-semibold text-base">{member.profile?.full_name}</p>
                       <Badge variant="outline" className="text-xs mt-1 capitalize">
                         {member.role}
                       </Badge>
