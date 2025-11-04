@@ -12,10 +12,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
 
 export const DashboardHeader = () => {
   const navigate = useNavigate();
   const { signOut, user } = useAuth();
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
@@ -46,17 +49,11 @@ export const DashboardHeader = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <div className="flex items-center gap-2 cursor-pointer">
-                    <CreateBudgetBookDialog />
-                    <span>Create Budget Book</span>
-                  </div>
+                <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
+                  Create Budget Book
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <div className="flex items-center gap-2 cursor-pointer">
-                    <InviteMemberDialog />
-                    <span>Invite Member</span>
-                  </div>
+                <DropdownMenuItem onClick={() => setInviteDialogOpen(true)}>
+                  Invite Member
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -66,6 +63,9 @@ export const DashboardHeader = () => {
           </div>
         </div>
       </div>
+      
+      <CreateBudgetBookDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
+      <InviteMemberDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
     </header>
   );
 };

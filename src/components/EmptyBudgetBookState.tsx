@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { CreateBudgetBookDialog } from "./CreateBudgetBookDialog";
+import { Button } from "./ui/button";
 
 export const EmptyBudgetBookState = () => {
+  const [dialogOpen, setDialogOpen] = useState(false);
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-4">
       <div className="text-center space-y-6 max-w-md">
@@ -14,7 +18,10 @@ export const EmptyBudgetBookState = () => {
             Create your first budget book to start managing your finances, or wait for an invite from a family member.
           </p>
         </div>
-        <CreateBudgetBookDialog />
+        <Button onClick={() => setDialogOpen(true)}>
+          Create Budget Book
+        </Button>
+        <CreateBudgetBookDialog open={dialogOpen} onOpenChange={setDialogOpen} />
       </div>
     </div>
   );

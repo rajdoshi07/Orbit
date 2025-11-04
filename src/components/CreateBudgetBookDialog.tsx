@@ -15,8 +15,12 @@ import { useBudgetBooks } from "@/hooks/useBudgetBooks";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
 import { Plus } from "lucide-react";
 
-export const CreateBudgetBookDialog = () => {
-  const [open, setOpen] = useState(false);
+interface CreateBudgetBookDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export const CreateBudgetBookDialog = ({ open, onOpenChange }: CreateBudgetBookDialogProps) => {
   const [name, setName] = useState("");
   const { createBudgetBook, isCreating } = useBudgetBooks();
   const { refreshBudgetBooks } = useBudgetBook();
@@ -28,19 +32,14 @@ export const CreateBudgetBookDialog = () => {
     createBudgetBook(name, {
       onSuccess: () => {
         setName("");
-        setOpen(false);
+        onOpenChange(false);
         refreshBudgetBooks();
       },
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="icon">
-          <Plus className="h-5 w-5" />
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>

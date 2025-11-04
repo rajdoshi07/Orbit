@@ -7,16 +7,18 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBudgetBooks } from "@/hooks/useBudgetBooks";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
-import { UserPlus } from "lucide-react";
 
-export const InviteMemberDialog = () => {
-  const [open, setOpen] = useState(false);
+interface InviteMemberDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export const InviteMemberDialog = ({ open, onOpenChange }: InviteMemberDialogProps) => {
   const [email, setEmail] = useState("");
   const { inviteMember, isInviting } = useBudgetBooks();
   const { currentBudgetBook } = useBudgetBook();
@@ -30,7 +32,7 @@ export const InviteMemberDialog = () => {
       {
         onSuccess: () => {
           setEmail("");
-          setOpen(false);
+          onOpenChange(false);
         },
       }
     );
@@ -39,12 +41,7 @@ export const InviteMemberDialog = () => {
   if (!currentBudgetBook) return null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="icon">
-          <UserPlus className="h-5 w-5" />
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
