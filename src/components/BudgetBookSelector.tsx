@@ -11,25 +11,32 @@ import { useBudgetBook } from "@/contexts/BudgetBookContext";
 import { BookOpen, Check } from "lucide-react";
 
 export const BudgetBookSelector = () => {
-  const { currentBudgetBook, budgetBooks, setCurrentBudgetBook, isLoading } = useBudgetBook();
+  /*
+   const { currentBudgetBook, budgetBooks, setCurrentBudgetBook, isLoading } = useBudgetBook();
+  
+    if (isLoading) {
+      return (
+        <Button variant="outline" className="gap-2" disabled>
+          <BookOpen className="h-4 w-4" />
+          Loading...
+        </Button>
+      );
+    }
+  
+    if (budgetBooks.length === 0) {
+      return (
+        <Button variant="outline" className="gap-2" disabled>
+          <BookOpen className="h-4 w-4" />
+          No Budget Books
+        </Button>
+      );
+    }
+  
+  */
 
-  if (isLoading) {
-    return (
-      <Button variant="outline" className="gap-2" disabled>
-        <BookOpen className="h-4 w-4" />
-        Loading...
-      </Button>
-    );
-  }
-
-  if (budgetBooks.length === 0) {
-    return (
-      <Button variant="outline" className="gap-2" disabled>
-        <BookOpen className="h-4 w-4" />
-        No Budget Books
-      </Button>
-    );
-  }
+  const { currentBudgetBook, budgetBooks, setCurrentBudgetBook } = useBudgetBook();
+  console.log(budgetBooks);
+  if (budgetBooks.length === 0) return null;
 
   return (
     <DropdownMenu>
