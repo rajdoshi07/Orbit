@@ -22,11 +22,18 @@ export const useBudgets = (month: number, year: number) => {
   const queryClient = useQueryClient();
   const { currentBudgetBook } = useBudgetBook();
 
+  // Helper to get previous month/year
+  const getPreviousMonth = (m: number, y: number) => {
+    if (m === 1) return { month: 12, year: y - 1 };
+    return { month: m - 1, year: y };
+  };
+
   const budgetsQuery = useQuery({
     queryKey: ['budgets', month, year, currentBudgetBook?.id],
     queryFn: async () => {
       if (!currentBudgetBook) return [];
       
+      // First try to get budgets for the requested month
       const { data, error } = await supabase
         .from('category_budgets')
         .select(`
@@ -38,12 +45,63 @@ export const useBudgets = (month: number, year: number) => {
         .eq('year', year);
 
       if (error) throw error;
-      return data as CategoryBudget[];
+      
+      // If budgets exist for this month, return them
+      if (data && data.length > 0) {
+        return data as CategoryBudget[];
+      }
+
+      // No budgets for this month - try to rollover from previous month
+      const prev = getPreviousMonth(month, year);
+      const { data: prevData, error: prevError } = await supabase
+        .from('category_budgets')
+        .select(`
+          *,
+          categories(name, type)
+        `)
+        .eq('budget_book_id', currentBudgetBook.id)
+        .eq('month', prev.month)
+        .eq('year', prev.year);
+
+      if (prevError) throw prevError;
+
+      // If we have previous month budgets with auto_reinitialize, copy them
+      if (prevData && prevData.length > 0) {
+        const budgetsToRollover = prevData.filter(b => b.auto_reinitialize);
+        
+        if (budgetsToRollover.length > 0) {
+          const newBudgets = budgetsToRollover.map(b => ({
+            category_id: b.category_id,
+            budget_amount: b.budget_amount,
+            month: month,
+            year: year,
+            budget_book_id: currentBudgetBook.id,
+            auto_reinitialize: b.auto_reinitialize,
+            income_percentage: b.income_percentage,
+            fixed_amount: b.fixed_amount,
+          }));
+
+          const { data: insertedData, error: insertError } = await supabase
+            .from('category_budgets')
+            .insert(newBudgets)
+            .select(`
+              *,
+              categories(name, type)
+            `);
+
+          if (insertError) {
+            console.error('Failed to rollover budgets:', insertError);
+            return [];
+          }
+
+          return insertedData as CategoryBudget[];
+        }
+      }
+
+      return [];
     },
     enabled: !!currentBudgetBook,
   });
-
-  console.log(budgetsQuery.data);
 
   const upsertBudgetMutation = useMutation({
     mutationFn: async (budget: {
@@ -54,8 +112,11 @@ export const useBudgets = (month: number, year: number) => {
       auto_reinitialize?: boolean;
       income_percentage?: number | null;
       fixed_amount?: number | null;
+      propagateToFuture?: boolean;
     }) => {
       if (!currentBudgetBook) throw new Error('No budget book selected');
+
+      const autoReinit = budget.auto_reinitialize ?? true;
 
       const { data, error } = await supabase
         .from('category_budgets')
@@ -66,18 +127,51 @@ export const useBudgets = (month: number, year: number) => {
             month: budget.month,
             year: budget.year,
             budget_book_id: currentBudgetBook.id,
-            auto_reinitialize: budget.auto_reinitialize ?? true,
+            auto_reinitialize: autoReinit,
             income_percentage: budget.income_percentage ?? null,
             fixed_amount: budget.fixed_amount ?? null,
           },
           {
-            onConflict: 'category_id,month,year',
+            onConflict: 'category_id,month,year,budget_book_id',
           }
         )
         .select()
         .single();
 
       if (error) throw error;
+
+      // If auto_reinitialize is true, update future months that exist
+      if (autoReinit && budget.propagateToFuture !== false) {
+        // Get all future budgets for this category
+        const { data: futureBudgets } = await supabase
+          .from('category_budgets')
+          .select('id, month, year')
+          .eq('budget_book_id', currentBudgetBook.id)
+          .eq('category_id', budget.category_id)
+          .eq('auto_reinitialize', true);
+
+        if (futureBudgets && futureBudgets.length > 0) {
+          // Filter to only future months
+          const currentDate = new Date(budget.year, budget.month - 1);
+          const futureToUpdate = futureBudgets.filter(fb => {
+            const fbDate = new Date(fb.year, fb.month - 1);
+            return fbDate > currentDate;
+          });
+
+          // Update each future budget
+          for (const fb of futureToUpdate) {
+            await supabase
+              .from('category_budgets')
+              .update({
+                budget_amount: budget.budget_amount,
+                income_percentage: budget.income_percentage ?? null,
+                fixed_amount: budget.fixed_amount ?? null,
+              })
+              .eq('id', fb.id);
+          }
+        }
+      }
+
       return data;
     },
     onSuccess: () => {
