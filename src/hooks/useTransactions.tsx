@@ -3,10 +3,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
+export type TransactionType = 'income' | 'expense' | 'investment';
+
 export interface Transaction {
   id: string;
   user_id: string;
-  type: 'income' | 'expense';
+  type: TransactionType;
   amount: number;
   currency: string;
   converted_amount: number | null;
@@ -65,7 +67,7 @@ export const useAddTransaction = () => {
 
   return useMutation({
     mutationFn: async (transaction: {
-      type: 'income' | 'expense';
+      type: TransactionType;
       amount: number;
       currency: string;
       converted_amount?: number;
@@ -102,7 +104,7 @@ export const useUpdateTransaction = () => {
   return useMutation({
     mutationFn: async ({ id, ...transaction }: {
       id: string;
-      type?: 'income' | 'expense';
+      type?: TransactionType;
       amount?: number;
       currency?: string;
       converted_amount?: number;

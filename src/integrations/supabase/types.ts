@@ -525,8 +525,8 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "member"
-      category_type: "income" | "expense"
-      transaction_type: "income" | "expense"
+      category_type: "income" | "expense" | "investment"
+      transaction_type: "income" | "expense" | "investment"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -655,8 +655,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "member"],
-      category_type: ["income", "expense"],
-      transaction_type: ["income", "expense"],
+      category_type: ["income", "expense", "investment"],
+      transaction_type: ["income", "expense", "investment"],
     },
   },
 } as const
