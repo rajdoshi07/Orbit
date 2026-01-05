@@ -19,8 +19,17 @@ export const useSubcategoryBudgets = (month: number, year: number) => {
   const queryClient = useQueryClient();
   const { currentBudgetBook } = useBudgetBook();
 
+  // Convert 0-indexed month to 1-indexed for database
+  const dbMonth = month + 1;
+
+  // Helper to get previous month/year (works with 1-indexed months)
+  const getPreviousMonth = (m: number, y: number) => {
+    if (m === 1) return { month: 12, year: y - 1 };
+    return { month: m - 1, year: y };
+  };
+
   const budgetsQuery = useQuery({
-    queryKey: ['subcategory-budgets', month, year, currentBudgetBook?.id],
+    queryKey: ['subcategory-budgets', dbMonth, year, currentBudgetBook?.id],
     queryFn: async () => {
       if (!currentBudgetBook) return [];
       
@@ -31,11 +40,57 @@ export const useSubcategoryBudgets = (month: number, year: number) => {
           subcategories(name, category_id)
         `)
         .eq('budget_book_id', currentBudgetBook.id)
-        .eq('month', month)
+        .eq('month', dbMonth)
         .eq('year', year);
 
       if (error) throw error;
-      return data as SubcategoryBudget[];
+      
+      // If budgets exist for this month, return them
+      if (data && data.length > 0) {
+        return data as SubcategoryBudget[];
+      }
+
+      // No budgets for this month - try to rollover from previous month
+      const prev = getPreviousMonth(dbMonth, year);
+      const { data: prevData, error: prevError } = await supabase
+        .from('subcategory_budgets')
+        .select(`
+          *,
+          subcategories(name, category_id)
+        `)
+        .eq('budget_book_id', currentBudgetBook.id)
+        .eq('month', prev.month)
+        .eq('year', prev.year);
+
+      if (prevError) throw prevError;
+
+      // If we have previous month budgets, copy them
+      if (prevData && prevData.length > 0) {
+        const newBudgets = prevData.map(b => ({
+          subcategory_id: b.subcategory_id,
+          budget_amount: b.budget_amount,
+          month: dbMonth,
+          year: year,
+          budget_book_id: currentBudgetBook.id,
+        }));
+
+        const { data: insertedData, error: insertError } = await supabase
+          .from('subcategory_budgets')
+          .insert(newBudgets)
+          .select(`
+            *,
+            subcategories(name, category_id)
+          `);
+
+        if (insertError) {
+          console.error('Failed to rollover subcategory budgets:', insertError);
+          return [];
+        }
+
+        return insertedData as SubcategoryBudget[];
+      }
+
+      return [];
     },
     enabled: !!currentBudgetBook,
   });
@@ -49,13 +104,16 @@ export const useSubcategoryBudgets = (month: number, year: number) => {
     }) => {
       if (!currentBudgetBook) throw new Error('No budget book selected');
 
+      // Convert 0-indexed month to 1-indexed for database
+      const budgetDbMonth = budget.month + 1;
+
       const { data, error } = await supabase
         .from('subcategory_budgets')
         .upsert(
           {
             subcategory_id: budget.subcategory_id,
             budget_amount: budget.budget_amount,
-            month: budget.month,
+            month: budgetDbMonth,
             year: budget.year,
             budget_book_id: currentBudgetBook.id,
           },
