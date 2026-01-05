@@ -74,18 +74,20 @@ const Dashboard = () => {
     parseInt(selectedYear)
   );
 
-  // Fetch member count
-  const { data: profiles = [] } = useQuery({
-    queryKey: ['profiles'],
+  // Fetch member count for current budget book
+  const { data: memberCount = 0 } = useQuery({
+    queryKey: ['budget-book-members-count', currentBudgetBook?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*');
+      if (!currentBudgetBook) return 0;
+      const { count, error } = await supabase
+        .from('budget_book_members')
+        .select('*', { count: 'exact', head: true })
+        .eq('budget_book_id', currentBudgetBook.id);
       if (error) throw error;
-      return data;
+      return count || 0;
     },
+    enabled: !!currentBudgetBook,
   });
-
 
   // Calculate stats for selected month
   const stats = useMemo(() => {
@@ -115,12 +117,11 @@ const Dashboard = () => {
       totalExpenses: expenses,
       totalInvestments: investments,
       balance: income - expenses - investments,
-      members: profiles.length,
       incomeTransactions: incomeTransactions,
       expenseTransactions: expenseTransactions,
       investmentTransactions: investmentTransactions
     };
-  }, [transactions, profiles]);
+  }, [transactions]);
 
   // Calculate year to date stats
   const ytdStats = useMemo(() => {
@@ -276,7 +277,7 @@ const Dashboard = () => {
               <span className="text-xs md:text-sm text-muted-foreground">Members</span>
               <Users className="h-4 w-4 md:h-5 md:w-5 text-muted-foreground" />
             </div>
-            <div className="text-xl md:text-3xl font-bold">{stats.members}</div>
+            <div className="text-xl md:text-3xl font-bold">{memberCount}</div>
             <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
         </div>
