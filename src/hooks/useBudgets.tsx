@@ -22,14 +22,17 @@ export const useBudgets = (month: number, year: number) => {
   const queryClient = useQueryClient();
   const { currentBudgetBook } = useBudgetBook();
 
-  // Helper to get previous month/year
+  // Convert 0-indexed month to 1-indexed for database
+  const dbMonth = month + 1;
+
+  // Helper to get previous month/year (works with 1-indexed months)
   const getPreviousMonth = (m: number, y: number) => {
     if (m === 1) return { month: 12, year: y - 1 };
     return { month: m - 1, year: y };
   };
 
   const budgetsQuery = useQuery({
-    queryKey: ['budgets', month, year, currentBudgetBook?.id],
+    queryKey: ['budgets', dbMonth, year, currentBudgetBook?.id],
     queryFn: async () => {
       if (!currentBudgetBook) return [];
       
@@ -41,7 +44,7 @@ export const useBudgets = (month: number, year: number) => {
           categories(name, type)
         `)
         .eq('budget_book_id', currentBudgetBook.id)
-        .eq('month', month)
+        .eq('month', dbMonth)
         .eq('year', year);
 
       if (error) throw error;
@@ -52,7 +55,7 @@ export const useBudgets = (month: number, year: number) => {
       }
 
       // No budgets for this month - try to rollover from previous month
-      const prev = getPreviousMonth(month, year);
+      const prev = getPreviousMonth(dbMonth, year);
       const { data: prevData, error: prevError } = await supabase
         .from('category_budgets')
         .select(`
@@ -73,7 +76,7 @@ export const useBudgets = (month: number, year: number) => {
           const newBudgets = budgetsToRollover.map(b => ({
             category_id: b.category_id,
             budget_amount: b.budget_amount,
-            month: month,
+            month: dbMonth,
             year: year,
             budget_book_id: currentBudgetBook.id,
             auto_reinitialize: b.auto_reinitialize,
@@ -117,6 +120,8 @@ export const useBudgets = (month: number, year: number) => {
       if (!currentBudgetBook) throw new Error('No budget book selected');
 
       const autoReinit = budget.auto_reinitialize ?? true;
+      // Convert 0-indexed month to 1-indexed for database
+      const budgetDbMonth = budget.month + 1;
 
       const { data, error } = await supabase
         .from('category_budgets')
@@ -124,7 +129,7 @@ export const useBudgets = (month: number, year: number) => {
           {
             category_id: budget.category_id,
             budget_amount: budget.budget_amount,
-            month: budget.month,
+            month: budgetDbMonth,
             year: budget.year,
             budget_book_id: currentBudgetBook.id,
             auto_reinitialize: autoReinit,
@@ -151,10 +156,10 @@ export const useBudgets = (month: number, year: number) => {
           .eq('auto_reinitialize', true);
 
         if (futureBudgets && futureBudgets.length > 0) {
-          // Filter to only future months
-          const currentDate = new Date(budget.year, budget.month - 1);
+          // Filter to only future months (database months are 1-indexed)
+          const currentDate = new Date(budget.year, budget.month); // budget.month is 0-indexed
           const futureToUpdate = futureBudgets.filter(fb => {
-            const fbDate = new Date(fb.year, fb.month - 1);
+            const fbDate = new Date(fb.year, fb.month - 1); // fb.month is 1-indexed
             return fbDate > currentDate;
           });
 

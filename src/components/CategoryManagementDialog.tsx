@@ -23,7 +23,7 @@ interface CategoryManagementDialogProps {
 
 export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagementDialogProps) => {
   const currentDate = new Date();
-  const currentMonth = currentDate.getMonth();
+  const currentMonth = currentDate.getMonth(); // 0-indexed, hooks handle conversion
   const currentYear = currentDate.getFullYear();
   
   const { categories, isLoading: categoriesLoading } = useCategoriesWithMutations();
