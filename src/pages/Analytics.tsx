@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 const chartConfig = {
   expense: { label: "Expense", color: "hsl(var(--warning))" },
   income: { label: "Income", color: "hsl(var(--success))" },
+  investment: { label: "Investment", color: "hsl(var(--accent))" },
 };
 
 const Analytics = () => {
@@ -82,19 +83,21 @@ const Analytics = () => {
 
   // Member spending data
   const memberData = useMemo(() => {
-    const memberTotals: Record<string, { expense: number; income: number }> = {};
+    const memberTotals: Record<string, { expense: number; income: number; investment: number }> = {};
 
     const currentMonthTransactions = transactionsQueries[6]?.data || [];
     currentMonthTransactions.forEach(t => {
       const memberName = t.profiles?.full_name || 'Unknown';
       if (!memberTotals[memberName]) {
-        memberTotals[memberName] = { expense: 0, income: 0 };
+        memberTotals[memberName] = { expense: 0, income: 0, investment: 0 };
       }
       const amount = t.converted_amount || t.amount;
       if (t.type === 'expense') {
         memberTotals[memberName].expense += amount;
-      } else {
+      } else if (t.type === 'income') {
         memberTotals[memberName].income += amount;
+      } else if (t.type === 'investment') {
+        memberTotals[memberName].investment += amount;
       }
     });
 
@@ -102,6 +105,7 @@ const Analytics = () => {
       name,
       expense: totals.expense,
       income: totals.income,
+      investment: totals.investment,
     }));
   }, [transactionsQueries]);
 
@@ -115,12 +119,16 @@ const Analytics = () => {
       const income = transactions
         .filter(t => t.type === 'income')
         .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
+      const investment = transactions
+        .filter(t => t.type === 'investment')
+        .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
 
       const date = new Date(year, month);
       return {
         month: date.toLocaleDateString('default', { month: 'short' }),
         expense,
         income,
+        investment,
       };
     });
   }, [monthsData, transactionsQueries]);
@@ -171,6 +179,7 @@ const Analytics = () => {
                         <Legend />
                         <Line type="monotone" dataKey="expense" stroke="hsl(var(--warning))" strokeWidth={2} name="Expense" />
                         <Line type="monotone" dataKey="income" stroke="hsl(var(--success))" strokeWidth={2} name="Income" />
+                        <Line type="monotone" dataKey="investment" stroke="hsl(var(--accent))" strokeWidth={2} name="Investment" />
                       </LineChart>
                     </ResponsiveContainer>
                   </ChartContainer>
@@ -229,7 +238,7 @@ const Analytics = () => {
           <TabsContent value="member" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Member Expense vs Income</CardTitle>
+                <CardTitle>Member Activity</CardTitle>
               </CardHeader>
               <CardContent>
                 <ChartContainer config={chartConfig} className="h-[400px] w-full">
@@ -242,6 +251,7 @@ const Analytics = () => {
                       <Legend />
                       <Bar dataKey="expense" fill="hsl(var(--warning))" name="Expense" />
                       <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
+                      <Bar dataKey="investment" fill="hsl(var(--accent))" name="Investment" />
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartContainer>
@@ -264,9 +274,13 @@ const Analytics = () => {
                       <p className="text-xl font-bold text-success">₹{member.income.toFixed(2)}</p>
                     </div>
                     <div>
+                      <p className="text-sm text-muted-foreground">Investments</p>
+                      <p className="text-xl font-bold text-accent">₹{member.investment.toFixed(2)}</p>
+                    </div>
+                    <div>
                       <p className="text-sm text-muted-foreground">Net</p>
-                      <p className={`text-xl font-bold ${member.income - member.expense >= 0 ? 'text-success' : 'text-warning'}`}>
-                        ₹{(member.income - member.expense).toFixed(2)}
+                      <p className={`text-xl font-bold ${member.income - member.expense - member.investment >= 0 ? 'text-success' : 'text-warning'}`}>
+                        ₹{(member.income - member.expense - member.investment).toFixed(2)}
                       </p>
                     </div>
                   </CardContent>

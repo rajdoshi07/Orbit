@@ -38,7 +38,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   const [showAddSubcategory, setShowAddSubcategory] = useState<string | null>(null);
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState("");
-  const [newCategoryType, setNewCategoryType] = useState<"income" | "expense">("expense");
+  const [newCategoryType, setNewCategoryType] = useState<"income" | "expense" | "investment">("expense");
   const [newCategoryBudget, setNewCategoryBudget] = useState("");
   const [newSubcategoryName, setNewSubcategoryName] = useState("");
   const [newSubcategoryBudget, setNewSubcategoryBudget] = useState("");
@@ -152,6 +152,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 
   const expenseCategories = categories.filter((cat) => cat.type === "expense");
   const incomeCategories = categories.filter((cat) => cat.type === "income");
+  const investmentCategories = categories.filter((cat) => cat.type === "investment");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -177,13 +178,14 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 
                 <div className="space-y-2">
                   <Label htmlFor="categoryType">Type</Label>
-                  <Select value={newCategoryType} onValueChange={(v) => setNewCategoryType(v as "income" | "expense")}>
+                  <Select value={newCategoryType} onValueChange={(v) => setNewCategoryType(v as "income" | "expense" | "investment")}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="expense">Expense</SelectItem>
                       <SelectItem value="income">Income</SelectItem>
+                      <SelectItem value="investment">Investment</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -259,6 +261,38 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
             </h3>
             <div className="space-y-3">
               {incomeCategories.map((category) => (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  editingCategory={editingCategory}
+                  editedCategoryName={editedCategoryName}
+                  setEditingCategory={setEditingCategory}
+                  setEditedCategoryName={setEditedCategoryName}
+                  handleUpdateCategory={handleUpdateCategory}
+                  showAddSubcategory={showAddSubcategory}
+                  setShowAddSubcategory={setShowAddSubcategory}
+                  newSubcategoryName={newSubcategoryName}
+                  setNewSubcategoryName={setNewSubcategoryName}
+                  newSubcategoryBudget={newSubcategoryBudget}
+                  setNewSubcategoryBudget={setNewSubcategoryBudget}
+                  handleAddSubcategory={handleAddSubcategory}
+                  upsertBudget={upsertBudget}
+                  upsertSubcategoryBudget={upsertSubcategoryBudget}
+                  currentMonth={currentMonth}
+                  currentYear={currentYear}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Investment Categories */}
+          <div>
+            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+              <Badge variant="outline" className="bg-accent/10">Investment</Badge>
+              Categories
+            </h3>
+            <div className="space-y-3">
+              {investmentCategories.map((category) => (
                 <CategoryCard
                   key={category.id}
                   category={category}

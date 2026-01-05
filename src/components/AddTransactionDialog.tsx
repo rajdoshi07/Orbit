@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
-import { useAddTransaction } from "@/hooks/useTransactions";
+import { useAddTransaction, TransactionType } from "@/hooks/useTransactions";
 
 interface AddTransactionDialogProps {
   open: boolean;
@@ -16,7 +16,7 @@ interface AddTransactionDialogProps {
 }
 
 export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps) => {
-  const [type, setType] = useState<"income" | "expense">("expense");
+  const [type, setType] = useState<TransactionType>("expense");
   const [currency, setCurrency] = useState("INR");
   const [isConverting, setIsConverting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -62,8 +62,9 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
         transaction_date: transactionDate,
       });
 
+      const typeLabel = type === "income" ? "Income" : type === "expense" ? "Expense" : "Investment";
       toast.success(
-        `${type === "income" ? "Income" : "Expense"} added successfully!${
+        `${typeLabel} added successfully!${
           currency !== "INR" ? ` (Converted to ₹${amountInINR.toFixed(2)})` : ""
         }`
       );
@@ -82,10 +83,11 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
           <DialogTitle>Add Transaction</DialogTitle>
         </DialogHeader>
 
-        <Tabs value={type} onValueChange={(v) => setType(v as "income" | "expense")}>
-          <TabsList className="grid w-full grid-cols-2 mb-4">
+        <Tabs value={type} onValueChange={(v) => setType(v as TransactionType)}>
+          <TabsList className="grid w-full grid-cols-3 mb-4">
             <TabsTrigger value="expense">Expense</TabsTrigger>
             <TabsTrigger value="income">Income</TabsTrigger>
+            <TabsTrigger value="investment">Investment</TabsTrigger>
           </TabsList>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -205,7 +207,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             </div>
 
             <Button type="submit" className="w-full" disabled={isConverting}>
-              {isConverting ? "Converting..." : `Add ${type === "income" ? "Income" : "Expense"}`}
+              {isConverting ? "Converting..." : `Add ${type === "income" ? "Income" : type === "expense" ? "Expense" : "Investment"}`}
             </Button>
           </form>
         </Tabs>

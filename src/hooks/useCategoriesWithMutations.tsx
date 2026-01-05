@@ -4,10 +4,12 @@ import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 import { useBudgetBook } from '@/contexts/BudgetBookContext';
 
+export type CategoryType = 'income' | 'expense' | 'investment';
+
 export interface Category {
   id: string;
   name: string;
-  type: 'income' | 'expense';
+  type: CategoryType;
   icon: string | null;
   color: string | null;
 }
@@ -43,7 +45,7 @@ export const useCategoriesWithMutations = () => {
   const addCategoryMutation = useMutation({
     mutationFn: async (category: {
       name: string;
-      type: 'income' | 'expense';
+      type: CategoryType;
       icon?: string;
       color?: string;
     }) => {

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar, Repeat } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar, Repeat, PiggyBank } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
@@ -11,6 +11,7 @@ import { CategoryManagementDialog } from "@/components/CategoryManagementDialog"
 import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
 import { ExpenseDetailDialog } from "@/components/ExpenseDetailDialog";
+import { InvestmentDetailDialog } from "@/components/InvestmentDetailDialog";
 import { TransactionList } from "@/components/TransactionList";
 import { MembersListDialog } from "@/components/MembersListDialog";
 import { useTransactions } from "@/hooks/useTransactions";
@@ -31,6 +32,7 @@ const Dashboard = () => {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isIncomeDetailOpen, setIsIncomeDetailOpen] = useState(false);
   const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
+  const [isInvestmentDetailOpen, setIsInvestmentDetailOpen] = useState(false);
   const [isMembersListOpen, setIsMembersListOpen] = useState(false);
 
   
@@ -95,19 +97,28 @@ const Dashboard = () => {
       .filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
 
+    const investments = transactions
+      .filter(t => t.type === 'investment')
+      .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
+
     const incomeTransactions = transactions
       .filter(t => t.type === 'income');  
 
     const expenseTransactions = transactions
-      .filter(t => t.type === 'expense');    
+      .filter(t => t.type === 'expense');
+
+    const investmentTransactions = transactions
+      .filter(t => t.type === 'investment');
 
     return {
       totalIncome: income,
       totalExpenses: expenses,
-      balance: income - expenses,
+      totalInvestments: investments,
+      balance: income - expenses - investments,
       members: profiles.length,
       incomeTransactions: incomeTransactions,
-      expenseTransactions: expenseTransactions
+      expenseTransactions: expenseTransactions,
+      investmentTransactions: investmentTransactions
     };
   }, [transactions, profiles]);
 
@@ -118,6 +129,7 @@ const Dashboard = () => {
     return {
       totalIncome: stats.totalIncome,
       totalExpenses: stats.totalExpenses,
+      totalInvestments: stats.totalInvestments,
       balance: stats.balance,
     };
   }, [stats]);
@@ -187,7 +199,7 @@ const Dashboard = () => {
           <h3 className="text-sm font-medium text-muted-foreground mb-3">
             Year to Date (Jan - {getMonthName(selectedMonth)} {selectedYear})
           </h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Total Income</p>
               <p className="text-xl md:text-2xl font-bold text-success">₹{ytdStats.totalIncome}</p>
@@ -195,6 +207,10 @@ const Dashboard = () => {
             <div>
               <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
               <p className="text-xl md:text-2xl font-bold text-warning">₹{ytdStats.totalExpenses}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Investments</p>
+              <p className="text-xl md:text-2xl font-bold text-accent">₹{ytdStats.totalInvestments}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
@@ -207,7 +223,7 @@ const Dashboard = () => {
         <h3 className="text-lg font-semibold mb-4">
           {getMonthName(selectedMonth)} {selectedYear} Overview
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6 md:mb-8">
           <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-default">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs md:text-sm text-muted-foreground">Balance</span>
@@ -242,11 +258,23 @@ const Dashboard = () => {
 
           <Card 
             className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+            onClick={() => setIsInvestmentDetailOpen(true)}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs md:text-sm text-muted-foreground">Investments</span>
+              <PiggyBank className="h-4 w-4 md:h-5 md:w-5 text-accent" />
+            </div>
+            <div className="text-xl md:text-3xl font-bold text-accent">₹{stats.totalInvestments}</div>
+            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
+          </Card>
+
+          <Card 
+            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
             onClick={() => setIsMembersListOpen(true)}
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs md:text-sm text-muted-foreground">Members</span>
-              <Users className="h-4 w-4 md:h-5 md:w-5 text-accent" />
+              <Users className="h-4 w-4 md:h-5 md:w-5 text-muted-foreground" />
             </div>
             <div className="text-xl md:text-3xl font-bold">{stats.members}</div>
             <p className="text-xs text-muted-foreground mt-2">Click for details</p>
@@ -388,6 +416,15 @@ const Dashboard = () => {
         year={selectedYear}
         totalExpense={stats.totalExpenses}
         expenseTransactions = {stats.expenseTransactions}
+      />
+      
+      <InvestmentDetailDialog
+        open={isInvestmentDetailOpen}
+        onOpenChange={setIsInvestmentDetailOpen}
+        month={getMonthName(selectedMonth)}
+        year={selectedYear}
+        totalInvestment={stats.totalInvestments}
+        investmentTransactions={stats.investmentTransactions}
       />
       
       <MembersListDialog
