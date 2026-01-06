@@ -190,7 +190,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   name="date"
                   type="date"
                   required
-                  defaultValue={new Date().toISOString().split('T')[0]}
+                  defaultValue={new Date().toLocaleDateString('en-CA')}
                 />
               </div>
 
@@ -201,7 +201,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   name="time"
                   type="time"
                   required
-                  defaultValue="00:00"
+                  defaultValue={new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                 />
               </div>
             </div>

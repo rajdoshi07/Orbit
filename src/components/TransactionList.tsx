@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ArrowDownRight, ArrowUpRight, PiggyBank } from "lucide-react";
 import { useTransactions } from "@/hooks/useTransactions";
+import { formatCurrency } from "@/lib/utils";
 
 interface TransactionListProps {
   month: number;
@@ -60,49 +61,63 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
         return (
           <div
             key={transaction.id}
-            className="flex items-center gap-2 md:gap-4 p-3 md:p-4 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
+            className="flex items-center gap-3 p-3 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
           >
-            <div className={`w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center flex-shrink-0 ${style.bg}`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${style.bg}`}>
               {getTransactionIcon(transaction.type)}
             </div>
 
             <div className="flex-1 min-w-0">
-              <div className="flex items-start md:items-center gap-1 md:gap-2 mb-1 flex-col md:flex-row">
-                <p className="font-semibold text-sm md:text-base truncate">
+              <div className="flex items-center justify-between gap-2 mb-0.5">
+                <p className="font-semibold text-sm md:text-base truncate flex-1">
                   {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
                 </p>
-                {transaction.categories && (
-                  <Badge variant="outline" className="text-xs w-fit">
-                    {transaction.categories.name}
-                  </Badge>
-                )}
+                <div className={`text-sm md:text-base font-bold flex-shrink-0 ${style.color}`}>
+                  {style.prefix}{formatCurrency(transaction.converted_amount || transaction.amount)}
+                </div>
               </div>
-              <div className="flex items-center gap-1 md:gap-2 text-xs md:text-sm text-muted-foreground">
-                {transaction.profiles && (
-                  <>
-                    <Avatar className="h-4 w-4 md:h-5 md:w-5">
-                      <AvatarFallback className="text-xs">
-                        {transaction.profiles.full_name[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="truncate">{transaction.profiles.full_name}</span>
-                    <span>•</span>
-                  </>
-                )}
-                <span>
-                  {new Date(transaction.transaction_date).toLocaleString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: 'numeric',
-                    hour12: true
-                  })}
-                </span>
-              </div>
-            </div>
 
-            <div className={`text-base md:text-lg font-bold flex-shrink-0 ${style.color}`}>
-              {style.prefix}₹{(transaction.converted_amount || transaction.amount).toFixed(2)}
+              <div className="flex flex-col gap-1.5 text-[10px] md:text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {transaction.categories && (
+                    <span className="bg-muted px-1.5 py-0.5 rounded-md text-foreground font-medium flex items-center gap-1">
+                      {transaction.categories.name}
+                    </span>
+                  )}
+                  {transaction.subcategories && (
+                    <span className="bg-secondary/20 px-1.5 py-0.5 rounded-md text-foreground font-medium">
+                      {transaction.subcategories.name}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap font-medium">
+                  {transaction.profiles && (
+                    <>
+                      <div className="flex items-center gap-1">
+                        <Avatar className="h-3.5 w-3.5">
+                          <AvatarFallback className="text-[8px]">
+                            {transaction.profiles.full_name[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="truncate max-w-[60px] md:max-w-none">
+                          {transaction.profiles.full_name.split(' ')[0]}
+                        </span>
+                      </div>
+                      <span>•</span>
+                    </>
+                  )}
+                  <span>
+                    {new Date(transaction.transaction_date).toLocaleString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: 'numeric',
+                      minute: 'numeric',
+                      hour12: true
+                    })}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         );

@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, ArrowLeft, Zap, Circle } from 'lucide-react';
+import { Loader2, ArrowLeft, Zap, Circle, Fingerprint } from 'lucide-react';
+import { biometricService } from '@/lib/biometricService';
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -16,11 +17,50 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [showResetPassword, setShowResetPassword] = useState(false);
 
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+
   useEffect(() => {
     if (user && !authLoading) {
       navigate('/dashboard');
     }
   }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    const checkBiometrics = async () => {
+      const available = await biometricService.isAvailable();
+      const enabled = await biometricService.isEnabled();
+      setBiometricAvailable(available);
+      setBiometricEnabled(enabled);
+
+      if (available && enabled && !user) {
+        // Automatically trigger biometric login if enabled and no user is logged in
+        handleBiometricLogin();
+      }
+    };
+    checkBiometrics();
+  }, []);
+
+  const handleBiometricLogin = async () => {
+    const success = await biometricService.authenticate();
+    if (success) {
+      const email = await biometricService.getStoredEmail();
+      if (email) {
+        // Note: Biometry doesn't give us the password.
+        // In a real app, we'd use a refresh token or a secure vault.
+        // For now, we'll notify the user or try to use the existing session if available.
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          toast.success('Welcome back (Biometric)!');
+          navigate('/dashboard');
+        } else {
+          toast.error('Session expired. Please log in manually once to re-enable biometric login.');
+        }
+      } else {
+        toast.info('Please log in manually once to enable biometric login.');
+      }
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -37,6 +77,10 @@ const Auth = () => {
       setLoading(false);
     } else {
       toast.success('Welcome back!');
+      if (biometricAvailable) {
+        await biometricService.setEnabled(true);
+        await biometricService.saveCredentials(email);
+      }
       navigate('/dashboard');
     }
   };
@@ -189,10 +233,24 @@ const Auth = () => {
                     disabled={loading}
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Sign In
-                </Button>
+                <div className="flex gap-2">
+                  <Button type="submit" className="flex-1" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Sign In
+                  </Button>
+                  {biometricAvailable && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={handleBiometricLogin}
+                      disabled={loading}
+                      title="Login with Fingerprint"
+                    >
+                      <Fingerprint className="h-5 w-5" />
+                    </Button>
+                  )}
+                </div>
                 <Button
                   type="button"
                   variant="link"

@@ -353,27 +353,13 @@ const Transactions = () => {
                             </div>
                           ) : (
                             <>
-                              <div className="flex items-start gap-2 mb-2">
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-base truncate">
-                                    {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
-                                  </p>
-                                  <div className="flex gap-1 mt-1">
-                                    {transaction.categories && (
-                                      <Badge variant="outline" className="text-xs w-fit">
-                                        {transaction.categories.name}
-                                      </Badge>
-                                    )}
-                                    {transaction.subcategories && (
-                                      <Badge variant="secondary" className="text-xs w-fit">
-                                        {transaction.subcategories.name}
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <p className="font-semibold text-sm md:text-base truncate flex-1">
+                                  {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
+                                </p>
                                 <div className="flex items-center gap-2">
                                   <div
-                                    className={`text-lg font-bold flex-shrink-0 ${transaction.type === 'income'
+                                    className={`text-sm md:text-base font-bold flex-shrink-0 ${transaction.type === 'income'
                                       ? 'text-success'
                                       : 'text-warning'
                                       }`}
@@ -385,39 +371,61 @@ const Transactions = () => {
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => handleEdit(transaction)}
+                                    className="h-8 w-8 p-0"
                                   >
-                                    <Edit className="h-4 w-4" />
+                                    <Edit className="h-3.5 w-3.5" />
                                   </Button>
                                   <Button
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => setDeleteId(transaction.id)}
+                                    className="h-8 w-8 p-0"
                                   >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2 className="h-3.5 w-3.5" />
                                   </Button>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                {transaction.profiles && (
-                                  <>
-                                    <Avatar className="h-5 w-5">
-                                      <AvatarFallback className="text-xs">
-                                        {transaction.profiles.full_name[0]}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                    <span>{transaction.profiles.full_name}</span>
-                                    <span>•</span>
-                                  </>
-                                )}
-                                <span>
-                                  {new Date(transaction.transaction_date).toLocaleString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    hour: 'numeric',
-                                    minute: 'numeric',
-                                    hour12: true
-                                  })}
-                                </span>
+
+                              <div className="flex flex-col gap-1 text-[10px] md:text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {transaction.categories && (
+                                    <span className="bg-muted px-1.5 py-0.5 rounded-md text-foreground font-medium">
+                                      {transaction.categories.name}
+                                    </span>
+                                  )}
+                                  {transaction.subcategories && (
+                                    <span className="bg-secondary/20 px-1.5 py-0.5 rounded-md text-foreground font-medium">
+                                      {transaction.subcategories.name}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 font-medium">
+                                  {transaction.profiles && (
+                                    <>
+                                      <div className="flex items-center gap-1">
+                                        <Avatar className="h-3.5 w-3.5">
+                                          <AvatarFallback className="text-[8px]">
+                                            {transaction.profiles.full_name[0]}
+                                          </AvatarFallback>
+                                        </Avatar>
+                                        <span className="truncate">
+                                          {transaction.profiles.full_name.split(' ')[0]}
+                                        </span>
+                                      </div>
+                                      <span>•</span>
+                                    </>
+                                  )}
+                                  <span>
+                                    {new Date(transaction.transaction_date).toLocaleString('en-US', {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      hour: 'numeric',
+                                      minute: 'numeric',
+                                      hour12: true
+                                    })}
+                                  </span>
+                                </div>
                               </div>
                             </>
                           )}

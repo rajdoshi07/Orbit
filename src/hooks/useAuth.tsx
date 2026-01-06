@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
+import { App } from '@capacitor/app';
 
 interface AuthContextType {
   user: User | null;
@@ -36,13 +37,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    // Listen for app state changes to refresh session when coming back to foreground
+    const appStateListener = App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (session) {
+            setSession(session);
+            setUser(session.user);
+          }
+        });
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+      appStateListener.then(l => l.remove());
+    };
   }, []);
 
   const signUp = async (email: string, password: string, fullName: string) => {
     try {
       const redirectUrl = `${window.location.origin}/dashboard`;
-      
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -53,7 +69,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         }
       });
-      
+
       return { error };
     } catch (error) {
       return { error: error as Error };
@@ -66,7 +82,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         email,
         password,
       });
-      
+
       return { error };
     } catch (error) {
       return { error: error as Error };
