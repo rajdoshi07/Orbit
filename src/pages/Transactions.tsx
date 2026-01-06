@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Trash2, Save, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTransactions, useUpdateTransaction, useDeleteTransaction } from '@/hooks/useTransactions';
+import { useCategories, useSubcategories } from '@/hooks/useCategories';
 import { toast } from 'sonner';
 import {
   Select,
@@ -26,17 +27,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { formatCurrency } from '@/lib/utils';
+
 
 const Transactions = () => {
   const navigate = useNavigate();
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear().toString());
+
+  // Filter states
+  const [filterType, setFilterType] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterSubCategory, setFilterSubCategory] = useState<string>("all");
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  
+
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
 
@@ -65,11 +74,30 @@ const Transactions = () => {
     parseInt(selectedYear)
   );
 
+  const { data: categories = [] } = useCategories();
+  const { data: subcategories = [] } = useSubcategories(filterCategory !== "all" ? filterCategory : undefined);
+
+  // Filter transactions
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter(t => {
+      // Filter by Type
+      if (filterType !== "all" && t.type !== filterType) return false;
+
+      // Filter by Category
+      if (filterCategory !== "all" && t.category_id !== filterCategory) return false;
+
+      // Filter by Subcategory
+      if (filterSubCategory !== "all" && t.subcategory_id !== filterSubCategory) return false;
+
+      return true;
+    });
+  }, [transactions, filterType, filterCategory, filterSubCategory]);
+
   // Group transactions by date
   const groupedTransactions = useMemo(() => {
     const grouped: Record<string, typeof transactions> = {};
 
-    transactions.forEach((transaction) => {
+    filteredTransactions.forEach((transaction) => {
       const date = new Date(transaction.transaction_date).toLocaleDateString('en-US', {
         weekday: 'long',
         year: 'numeric',
@@ -84,7 +112,7 @@ const Transactions = () => {
     });
 
     return grouped;
-  }, [transactions]);
+  }, [filteredTransactions]);
 
   const sortedDates = Object.keys(groupedTransactions).sort((a, b) => {
     return new Date(b).getTime() - new Date(a).getTime();
@@ -185,6 +213,77 @@ const Transactions = () => {
           </Select>
         </div>
 
+        {/* Filters */}
+        <div className="flex flex-col md:flex-row gap-3 mb-6">
+          <Select value={filterType} onValueChange={(val) => {
+            setFilterType(val);
+            setFilterCategory("all");
+            setFilterSubCategory("all");
+          }}>
+            <SelectTrigger className="w-full md:w-[150px]">
+              <SelectValue placeholder="All Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="income">Income</SelectItem>
+              <SelectItem value="expense">Expense</SelectItem>
+              <SelectItem value="investment">Investment</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={filterCategory} onValueChange={(val) => {
+            setFilterCategory(val);
+            setFilterSubCategory("all");
+          }}>
+            <SelectTrigger className="w-full md:w-[200px]">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories
+                .filter(c => filterType === "all" || c.type === filterType)
+                .map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={filterSubCategory}
+            onValueChange={setFilterSubCategory}
+            disabled={filterCategory === "all"}
+          >
+            <SelectTrigger className="w-full md:w-[200px]">
+              <SelectValue placeholder="All Subcategories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Subcategories</SelectItem>
+              {subcategories.map((sub) => (
+                <SelectItem key={sub.id} value={sub.id}>
+                  {sub.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {(filterType !== "all" || filterCategory !== "all" || filterSubCategory !== "all") && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setFilterType("all");
+                setFilterCategory("all");
+                setFilterSubCategory("all");
+              }}
+              className="w-full md:w-auto"
+            >
+              <X className="h-4 w-4 mr-2" />
+              Clear Filters
+            </Button>
+          )}
+        </div>
+
         {/* Transactions List */}
         {isLoading ? (
           <div className="text-center py-8 text-muted-foreground">Loading...</div>
@@ -205,11 +304,10 @@ const Transactions = () => {
                     >
                       <div className="flex items-start gap-4">
                         <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                            transaction.type === 'income'
-                              ? 'bg-success/10'
-                              : 'bg-warning/10'
-                          }`}
+                          className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${transaction.type === 'income'
+                            ? 'bg-success/10'
+                            : 'bg-warning/10'
+                            }`}
                         >
                           {transaction.type === 'income' ? (
                             <ArrowUpRight className="h-5 w-5 text-success" />
@@ -275,14 +373,13 @@ const Transactions = () => {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <div
-                                    className={`text-lg font-bold flex-shrink-0 ${
-                                      transaction.type === 'income'
-                                        ? 'text-success'
-                                        : 'text-warning'
-                                    }`}
+                                    className={`text-lg font-bold flex-shrink-0 ${transaction.type === 'income'
+                                      ? 'text-success'
+                                      : 'text-warning'
+                                      }`}
                                   >
-                                    {transaction.type === 'income' ? '+' : '-'}₹
-                                    {(transaction.converted_amount || transaction.amount).toFixed(2)}
+                                    {transaction.type === 'income' ? '+' : '-'}
+                                    {formatCurrency(transaction.converted_amount || transaction.amount)}
                                   </div>
                                   <Button
                                     size="sm"

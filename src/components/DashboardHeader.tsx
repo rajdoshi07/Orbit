@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ArrowBigUp, ArrowUp, ArrowUpFromDot, ChevronsUp, Circle, CircleArrowOutUpRight, CircleChevronUp, CircleDashed, CircleDollarSign, CircleDotDashed, CircleFadingArrowUp, CircleMinus, CirclePlus, Currency, DollarSign, Dot, IndianRupee, LogOut, Settings, Shield, Sprout, Sunrise, Waypoints } from "lucide-react";
+import { AlignEndVertical, ArrowBigUp, ArrowUp, ArrowUpFromDot, ChevronsUp, Circle, CircleArrowOutUpRight, CircleChevronUp, CircleDashed, CircleDollarSign, CircleDotDashed, CircleFadingArrowUp, CircleMinus, CirclePlus, Currency, DollarSign, Dot, IndianRupee, LogOut, Settings, Shield, Sprout, Sunrise, Waypoints } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,8 +10,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState } from "react";
 import { Line, LineChart } from "recharts";
 
@@ -36,48 +39,22 @@ export const DashboardHeader = () => {
 
           <div className="flex items-center gap-1">
 
-            {/* 1. Logo Container (Fixed Size and Alignment) */}
-            <div
-              // Set a small, fixed size using Tailwind units (h-8 w-8)
-              className="relative flex items-center justify-center h-8 w-8 bottom-2"
-            >
 
-
-              {/* <Circle
-                className="h-4 w-4 text-success absolute right-5 top-4"
-                strokeWidth={2}
-                fill="currentColor"
-              />
-
-             <Circle
-                className="h-4 w-4 text-success absolute left-5 bottom-4"
-                strokeWidth={2}
-                fill="currentColor"
-              />  */}
-
-              {/* <Sunrise
-                className="h-7 w-7 text-primary absolute rotate-45 text-warning"
-                strokeWidth={2}
-                fill="currentColor"
-              /> */}
-
-
-        
-
-            </div>
 
             {/* 2. Text Container (Aligned with Logo) */}
             <div className="flex flex-col justify-center">
 
               {/* Heading: Sleek, high-impact style */}
-              <h1 className="text-2xl font-black text-success tracking-tight leading-none italic">
-                <span>Cash</span><span className="text-warning text-4xl ">/</span><span className="text-primary">Beam</span>
-              </h1>
+              {/* Heading: Sleek, high-impact style - Stacked Layout */}
+              <div className="flex items-center gap-0">
+                <span className="text-warning text-6xl font-black italic leading-[0.75] select-none pb-1">/</span>
+                <div className="flex flex-col justify-center -ml-1">
+                  <span className="text-xl font-black text-success tracking-tight leading-none italic">Cash</span>
+                  <span className="text-xl font-black text-primary tracking-tight leading-none italic -ml-2">Box</span>
+                </div>
+              </div>
 
-              {/* Subtitle: Subdued and clean */}
-              <p className="text-xs font-light text-gray-500 mt-0.5">
-                {user?.email}
-              </p>
+
             </div>
           </div>
 
@@ -93,28 +70,42 @@ export const DashboardHeader = () => {
             <BudgetBookSelector />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Settings className="h-5 w-5" />
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <Avatar className="h-8 w-8 transition-transform hover:scale-110">
+                    <AvatarImage src={user?.user_metadata?.avatar_url} />
+                    <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                      {user?.email?.substring(0, 2).toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{user?.user_metadata?.full_name || 'User'}</p>
+                    <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
                   Create Budget Book
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setInviteDialogOpen(true)}>
                   Invite Member
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="icon" onClick={handleLogout}>
-              <LogOut className="h-5 w-5" />
-            </Button>
           </div>
         </div>
       </div>
 
       <CreateBudgetBookDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
       <InviteMemberDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
-    </header>
+    </header >
   );
 };

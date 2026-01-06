@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatCurrency } from "@/lib/utils";
 
 const Dashboard = () => {
   const { currentBudgetBook, isLoading: budgetBookLoading } = useBudgetBook();
@@ -35,13 +36,13 @@ const Dashboard = () => {
   const [isInvestmentDetailOpen, setIsInvestmentDetailOpen] = useState(false);
   const [isMembersListOpen, setIsMembersListOpen] = useState(false);
 
-  
-  
+
+
   // Get current month and year
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear().toString());
-  
+
   // Generate month options
   const months = [
     { value: "0", label: "January" },
@@ -57,13 +58,13 @@ const Dashboard = () => {
     { value: "10", label: "November" },
     { value: "11", label: "December" },
   ];
-  
+
   // Generate year options (current year and past 3 years)
   const years = Array.from({ length: 4 }, (_, i) => {
     const year = currentDate.getFullYear() - i;
     return { value: year.toString(), label: year.toString() };
   });
-  
+
   const getMonthName = (monthIndex: string) => {
     return months[parseInt(monthIndex)].label;
   };
@@ -94,7 +95,7 @@ const Dashboard = () => {
     const income = transactions
       .filter(t => t.type === 'income')
       .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
-    
+
     const expenses = transactions
       .filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
@@ -104,7 +105,7 @@ const Dashboard = () => {
       .reduce((sum, t) => sum + (t.converted_amount || t.amount), 0);
 
     const incomeTransactions = transactions
-      .filter(t => t.type === 'income');  
+      .filter(t => t.type === 'income');
 
     const expenseTransactions = transactions
       .filter(t => t.type === 'expense');
@@ -166,32 +167,34 @@ const Dashboard = () => {
       <div className="container mx-auto px-4 py-4 md:py-8">
         {/* Month/Year Filter */}
         <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
-          <div className="flex items-center gap-3 flex-1">
-            <Calendar className="h-5 w-5 text-muted-foreground" />
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select month" />
-              </SelectTrigger>
-              <SelectContent>
-                {months.map((month) => (
-                  <SelectItem key={month.value} value={month.value}>
-                    {month.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-[120px]">
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((year) => (
-                  <SelectItem key={year.value} value={year.value}>
-                    {year.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-2 md:gap-3 flex-1 w-full">
+            <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+            <div className="flex gap-2 flex-1 w-full">
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="flex-1 min-w-[0] md:w-[180px]">
+                  <SelectValue placeholder="Select month" />
+                </SelectTrigger>
+                <SelectContent>
+                  {months.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="flex-1 min-w-[0] md:w-[120px]">
+                  <SelectValue placeholder="Select year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {years.map((year) => (
+                    <SelectItem key={year.value} value={year.value}>
+                      {year.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
@@ -203,19 +206,19 @@ const Dashboard = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Total Income</p>
-              <p className="text-xl md:text-2xl font-bold text-success">₹{ytdStats.totalIncome}</p>
+              <p className="text-xl md:text-2xl font-bold text-success">{formatCurrency(ytdStats.totalIncome)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
-              <p className="text-xl md:text-2xl font-bold text-warning">₹{ytdStats.totalExpenses}</p>
+              <p className="text-xl md:text-2xl font-bold text-warning">{formatCurrency(ytdStats.totalExpenses)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">Investments</p>
-              <p className="text-xl md:text-2xl font-bold text-accent">₹{ytdStats.totalInvestments}</p>
+              <p className="text-xl md:text-2xl font-bold text-accent">{formatCurrency(ytdStats.totalInvestments)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
-              <p className="text-xl md:text-2xl font-bold text-primary">₹{ytdStats.balance}</p>
+              <p className="text-xl md:text-2xl font-bold text-primary">{formatCurrency(ytdStats.balance)}</p>
             </div>
           </div>
         </Card>
@@ -230,10 +233,10 @@ const Dashboard = () => {
               <span className="text-xs md:text-sm text-muted-foreground">Balance</span>
               <Wallet className="h-4 w-4 md:h-5 md:w-5 text-primary" />
             </div>
-            <div className="text-xl md:text-3xl font-bold text-primary">₹{stats.balance}</div>
+            <div className="text-xl md:text-3xl font-bold text-primary truncate">{formatCurrency(stats.balance)}</div>
           </Card>
 
-          <Card 
+          <Card
             className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
             onClick={() => setIsIncomeDetailOpen(true)}
           >
@@ -241,11 +244,11 @@ const Dashboard = () => {
               <span className="text-xs md:text-sm text-muted-foreground">Income</span>
               <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-success" />
             </div>
-            <div className="text-xl md:text-3xl font-bold text-success">₹{stats.totalIncome}</div>
+            <div className="text-xl md:text-3xl font-bold text-success truncate">{formatCurrency(stats.totalIncome)}</div>
             <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
 
-          <Card 
+          <Card
             className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
             onClick={() => setIsExpenseDetailOpen(true)}
           >
@@ -253,11 +256,11 @@ const Dashboard = () => {
               <span className="text-xs md:text-sm text-muted-foreground">Expenses</span>
               <TrendingDown className="h-4 w-4 md:h-5 md:w-5 text-warning" />
             </div>
-            <div className="text-xl md:text-3xl font-bold text-warning">₹{stats.totalExpenses}</div>
+            <div className="text-xl md:text-3xl font-bold text-warning truncate">{formatCurrency(stats.totalExpenses)}</div>
             <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
 
-          <Card 
+          <Card
             className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
             onClick={() => setIsInvestmentDetailOpen(true)}
           >
@@ -265,11 +268,11 @@ const Dashboard = () => {
               <span className="text-xs md:text-sm text-muted-foreground">Investments</span>
               <PiggyBank className="h-4 w-4 md:h-5 md:w-5 text-accent" />
             </div>
-            <div className="text-xl md:text-3xl font-bold text-accent">₹{stats.totalInvestments}</div>
+            <div className="text-xl md:text-3xl font-bold text-accent">{formatCurrency(stats.totalInvestments)}</div>
             <p className="text-xs text-muted-foreground mt-2">Click for details</p>
           </Card>
 
-          <Card 
+          <Card
             className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
             onClick={() => setIsMembersListOpen(true)}
           >
@@ -283,20 +286,20 @@ const Dashboard = () => {
         </div>
 
         {/* Budget Tracker */}
-         <Card className="shadow-medium">
-        <CategoryBudgetTracker 
-          month={parseInt(selectedMonth)} 
-          year={parseInt(selectedYear)} 
-          budgetBookId = {currentBudgetBook.id}      
-/></Card>
+        <Card className="shadow-medium">
+          <CategoryBudgetTracker
+            month={parseInt(selectedMonth)}
+            year={parseInt(selectedYear)}
+            budgetBookId={currentBudgetBook.id}
+          /></Card>
 
         {/* Recent Transactions */}
         <Card className="p-4 shadow-medium">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-xl md:text-2xl">Recent Transactions</CardTitle>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onClick={() => navigate("/transactions")}
               >
@@ -305,10 +308,10 @@ const Dashboard = () => {
             </div>
           </CardHeader>
           <CardContent>
-            <TransactionList 
-              month={parseInt(selectedMonth)} 
-              year={parseInt(selectedYear)} 
-              limit={5} 
+            <TransactionList
+              month={parseInt(selectedMonth)}
+              year={parseInt(selectedYear)}
+              limit={5}
             />
           </CardContent>
         </Card>
@@ -316,7 +319,7 @@ const Dashboard = () => {
 
       {/* Floating Action Buttons - Mobile */}
       <div className="fixed bottom-6 right-4 md:hidden flex flex-col gap-3 z-50">
-        <Button 
+        <Button
           onClick={() => navigate("/analytics")}
           variant="outline"
           size="icon"
@@ -324,7 +327,7 @@ const Dashboard = () => {
         >
           <BarChart3 className="h-5 w-5" />
         </Button>
-        <Button 
+        <Button
           onClick={() => setIsCategoryDialogOpen(true)}
           variant="outline"
           size="icon"
@@ -332,7 +335,7 @@ const Dashboard = () => {
         >
           <FolderTree className="h-5 w-5" />
         </Button>
-        <Button 
+        <Button
           onClick={() => navigate("/recurring-transactions")}
           variant="outline"
           size="icon"
@@ -340,7 +343,7 @@ const Dashboard = () => {
         >
           <Repeat className="h-5 w-5" />
         </Button>
-        <Button 
+        <Button
           onClick={() => setIsAddDialogOpen(true)}
           size="icon"
           className="h-14 w-14 rounded-full shadow-lg"
@@ -351,7 +354,7 @@ const Dashboard = () => {
 
       {/* Desktop Action Buttons */}
       <div className="hidden md:flex gap-4 container mx-auto px-4 mb-8">
-        <Button 
+        <Button
           onClick={() => setIsAddDialogOpen(true)}
           className="gap-2 shadow-soft"
           size="lg"
@@ -359,8 +362,8 @@ const Dashboard = () => {
           <Plus className="h-5 w-5" />
           Add Transaction
         </Button>
-        
-        <Button 
+
+        <Button
           onClick={() => navigate("/recurring-transactions")}
           variant="outline"
           className="gap-2 shadow-soft"
@@ -369,8 +372,8 @@ const Dashboard = () => {
           <Repeat className="h-5 w-5" />
           Recurring Transactions
         </Button>
-        
-        <Button 
+
+        <Button
           onClick={() => setIsCategoryDialogOpen(true)}
           variant="outline"
           className="gap-2 shadow-soft"
@@ -380,7 +383,7 @@ const Dashboard = () => {
           Manage Categories
         </Button>
 
-        <Button 
+        <Button
           onClick={() => navigate("/analytics")}
           variant="outline"
           className="gap-2 shadow-soft"
@@ -391,34 +394,34 @@ const Dashboard = () => {
         </Button>
       </div>
 
-      <AddTransactionDialog 
-        open={isAddDialogOpen} 
+      <AddTransactionDialog
+        open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
       />
-      
-      <CategoryManagementDialog 
-        open={isCategoryDialogOpen} 
+
+      <CategoryManagementDialog
+        open={isCategoryDialogOpen}
         onOpenChange={setIsCategoryDialogOpen}
       />
-      
+
       <IncomeDetailDialog
         open={isIncomeDetailOpen}
         onOpenChange={setIsIncomeDetailOpen}
         month={getMonthName(selectedMonth)}
         year={selectedYear}
         totalIncome={stats.totalIncome}
-        incomeTransactions = {stats.incomeTransactions}
+        incomeTransactions={stats.incomeTransactions}
       />
-      
+
       <ExpenseDetailDialog
         open={isExpenseDetailOpen}
         onOpenChange={setIsExpenseDetailOpen}
         month={getMonthName(selectedMonth)}
         year={selectedYear}
         totalExpense={stats.totalExpenses}
-        expenseTransactions = {stats.expenseTransactions}
+        expenseTransactions={stats.expenseTransactions}
       />
-      
+
       <InvestmentDetailDialog
         open={isInvestmentDetailOpen}
         onOpenChange={setIsInvestmentDetailOpen}
@@ -427,7 +430,7 @@ const Dashboard = () => {
         totalInvestment={stats.totalInvestments}
         investmentTransactions={stats.investmentTransactions}
       />
-      
+
       <MembersListDialog
         open={isMembersListOpen}
         onOpenChange={setIsMembersListOpen}

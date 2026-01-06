@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
+import { formatCurrency } from "@/lib/utils";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
 import { useAddTransaction, TransactionType } from "@/hooks/useTransactions";
 
@@ -44,10 +45,10 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
       const amount = parseFloat(formData.get("amount") as string);
       const date = formData.get("date") as string;
       const time = formData.get("time") as string;
-      
+
       // Convert to INR if needed
       const amountInINR = currency !== "INR" ? await convertToINR(amount, currency) : amount;
-      
+
       // Combine date and time
       const transactionDate = new Date(`${date}T${time}`).toISOString();
 
@@ -64,8 +65,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
 
       const typeLabel = type === "income" ? "Income" : type === "expense" ? "Expense" : "Investment";
       toast.success(
-        `${typeLabel} added successfully!${
-          currency !== "INR" ? ` (Converted to ₹${amountInINR.toFixed(2)})` : ""
+        `${typeLabel} added successfully!${currency !== "INR" ? ` (Converted to ${formatCurrency(amountInINR)})` : ""
         }`
       );
       onOpenChange(false);
@@ -127,9 +127,9 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
 
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
-              <Select 
-                name="category" 
-                required 
+              <Select
+                name="category"
+                required
                 value={selectedCategory}
                 onValueChange={(value) => {
                   setSelectedCategory(value);
@@ -153,7 +153,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             {selectedCategory && subcategories.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="subcategory">Subcategory (Optional)</Label>
-                <Select 
+                <Select
                   name="subcategory"
                   value={selectedSubcategory}
                   onValueChange={setSelectedSubcategory}
@@ -178,7 +178,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                 id="description"
                 name="description"
                 placeholder="What was this for?"
-                //required
+              //required
               />
             </div>
 
@@ -193,7 +193,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   defaultValue={new Date().toISOString().split('T')[0]}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="time">Time</Label>
                 <Input

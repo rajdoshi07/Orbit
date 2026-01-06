@@ -44,7 +44,7 @@ export const IncomeDetailDialog = ({
   const [editAmount, setEditAmount] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  
+
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
 
@@ -102,7 +102,7 @@ export const IncomeDetailDialog = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[80vh]">
+        <DialogContent className="w-[calc(100vw-24px)] max-w-lg max-h-[90vh] flex flex-col p-3 md:p-6 rounded-xl">
           <DialogHeader>
             <DialogTitle>
               Income Details - {month} {year}
@@ -111,12 +111,12 @@ export const IncomeDetailDialog = ({
               Total Income: ₹{totalIncome}
             </p>
           </DialogHeader>
-          <ScrollArea className="h-[500px] pr-4">
-            <div className="space-y-3">
+          <ScrollArea className="flex-1 min-h-0 h-[50vh]">
+            <div className="space-y-3 p-1">
               {incomeTransactions.map((income) => (
                 <div
                   key={income.id}
-                  className="flex items-start gap-4 p-4 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
+                  className="flex items-start gap-3 p-3 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
                 >
                   <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-success/10">
                     <ArrowUpRight className="h-5 w-5 text-success" />
@@ -159,42 +159,48 @@ export const IncomeDetailDialog = ({
                       </div>
                     ) : (
                       <>
-                        <div className="flex items-start gap-2 mb-2">
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-base truncate">
-                              {income.description}
-                            </p>
-                            <Badge variant="outline" className="text-xs mt-1 w-fit">
-                              {income.categories?.name}
-                            </Badge>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <div className="text-lg font-bold text-success flex-shrink-0">
-                              +₹{income.amount}
+                        <>
+                          <div className="flex flex-col gap-2 mb-2 w-full">
+                            <div className="flex items-start justify-between gap-2 w-full">
+                              <p className="font-semibold text-base truncate flex-1 min-w-0 pr-2">
+                                {income.description}
+                              </p>
+                              <div className="text-lg font-bold text-success flex-shrink-0 whitespace-nowrap">
+                                +₹{income.amount}
+                              </div>
                             </div>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleEdit(income)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setDeleteId(income.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <Badge variant="outline" className="text-xs w-fit flex-shrink-0 max-w-[60%] truncate">
+                                {income.categories?.name}
+                              </Badge>
+
+                              <div className="flex items-center gap-1 flex-shrink-0">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => handleEdit(income)}
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                  onClick={() => setDeleteId(income.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <span>{income.profiles?.full_name}</span>
-                          <span>•</span>
-                          <span>{new Date(income.transaction_date).toLocaleDateString()}</span>
-                          <span>•</span>
-                          <span>{new Date(income.transaction_date).toLocaleTimeString()}</span>
-                        </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            <span className="truncate max-w-[100px]">{income.profiles?.full_name}</span>
+                            <span>•</span>
+                            <span>{new Date(income.transaction_date).toLocaleDateString()}</span>
+                          </div>
+                        </>
                       </>
                     )}
                   </div>

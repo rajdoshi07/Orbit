@@ -44,7 +44,7 @@ export const InvestmentDetailDialog = ({
   const [editAmount, setEditAmount] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  
+
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
 
@@ -102,7 +102,7 @@ export const InvestmentDetailDialog = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[80vh]">
+        <DialogContent className="w-[calc(100vw-24px)] max-w-lg max-h-[90vh] flex flex-col p-3 md:p-6 rounded-xl">
           <DialogHeader>
             <DialogTitle>
               Investment Details - {month} {year}
@@ -111,12 +111,12 @@ export const InvestmentDetailDialog = ({
               Total Investments: ₹{totalInvestment}
             </p>
           </DialogHeader>
-          <ScrollArea className="h-[500px] pr-4">
-            <div className="space-y-3">
+          <ScrollArea className="flex-1 min-h-0 h-[50vh]">
+            <div className="space-y-3 p-1">
               {investmentTransactions.map((investment) => (
                 <div
                   key={investment.id}
-                  className="flex items-start gap-4 p-4 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
+                  className="flex items-start gap-3 p-3 rounded-xl border bg-card hover:bg-accent/5 transition-colors"
                 >
                   <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-accent/10">
                     <PiggyBank className="h-5 w-5 text-accent" />
@@ -159,49 +159,55 @@ export const InvestmentDetailDialog = ({
                       </div>
                     ) : (
                       <>
-                        <div className="flex items-start gap-2 mb-2">
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-base truncate">
-                              {investment.description}
-                            </p>
-                            <div className="flex gap-1 mt-1">
-                              <Badge variant="outline" className="text-xs w-fit">
-                                {investment.categories?.name}
-                              </Badge>
-                              {investment.subcategories && (
-                                <Badge variant="secondary" className="text-xs w-fit">
-                                  {investment.subcategories.name}
+                        <>
+                          <div className="flex flex-col gap-2 mb-2 w-full">
+                            <div className="flex items-start justify-between gap-2 w-full">
+                              <p className="font-semibold text-base truncate flex-1 min-w-0 pr-2">
+                                {investment.description}
+                              </p>
+                              <div className="text-lg font-bold text-accent flex-shrink-0 whitespace-nowrap">
+                                ₹{investment.amount}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <div className="flex flex-wrap gap-1 flex-1 min-w-0">
+                                <Badge variant="outline" className="text-xs w-fit max-w-full truncate">
+                                  {investment.categories?.name}
                                 </Badge>
-                              )}
+                                {investment.subcategories && (
+                                  <Badge variant="secondary" className="text-xs w-fit max-w-full truncate">
+                                    {investment.subcategories.name}
+                                  </Badge>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1 flex-shrink-0">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => handleEdit(investment)}
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                  onClick={() => setDeleteId(investment.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <div className="text-lg font-bold text-accent flex-shrink-0">
-                              ₹{investment.amount}
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleEdit(investment)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setDeleteId(investment.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            <span className="truncate max-w-[100px]">{investment.profiles?.full_name}</span>
+                            <span>•</span>
+                            <span>{new Date(investment.transaction_date).toLocaleDateString()}</span>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <span>{investment.profiles?.full_name}</span>
-                          <span>•</span>
-                          <span>{new Date(investment.transaction_date).toLocaleDateString()}</span>
-                          <span>•</span>
-                          <span>{new Date(investment.transaction_date).toLocaleTimeString()}</span>
-                        </div>
+                        </>
                       </>
                     )}
                   </div>

@@ -9,6 +9,7 @@ import { useBudgets } from "@/hooks/useBudgets";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useSubcategoryBudgets } from "@/hooks/useSubcategoryBudgets";
 import { useSubcategories } from "@/hooks/useCategories";
+import { formatCurrency } from "@/lib/utils";
 
 interface CategoryBudgetTrackerProps {
   month: number;
@@ -16,7 +17,7 @@ interface CategoryBudgetTrackerProps {
   budgetBookId: string
 }
 
-export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudgetTrackerProps) => {
+export const CategoryBudgetTracker = ({ month, year, budgetBookId }: CategoryBudgetTrackerProps) => {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const { budgets, isLoading: budgetsLoading } = useBudgets(month, year);
   const { subcategoryBudgets } = useSubcategoryBudgets(month, year);
@@ -40,7 +41,7 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
   const { categorySpending, subcategorySpending } = useMemo(() => {
     const catSpending: Record<string, number> = {};
     const subSpending: Record<string, number> = {};
-    
+
     transactions
       .filter(t => t.type === 'expense')
       .forEach(t => {
@@ -48,13 +49,13 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
           const categoryId = t.category_id;
           catSpending[categoryId] = (catSpending[categoryId] || 0) + (t.converted_amount || t.amount);
         }
-        
+
         if (t.subcategory_id) {
           const subcategoryId = t.subcategory_id;
           subSpending[subcategoryId] = (subSpending[subcategoryId] || 0) + (t.converted_amount || t.amount);
         }
       });
-    
+
     return { categorySpending: catSpending, subcategorySpending: subSpending };
   }, [transactions]);
 
@@ -63,12 +64,12 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
     return budgets.map(budget => {
       const spent = categorySpending[budget.category_id] || 0;
       const categoryName = budget.categories?.name || 'Unknown';
-      
+
       // Get subcategory budgets for this category
       const subcategoryBudgetsForCategory = subcategoryBudgets.filter(
         sb => sb.subcategories?.category_id === budget.category_id
       );
-      
+
       const subcategories = subcategoryBudgetsForCategory.map(sb => ({
         id: sb.id,
         subcategoryId: sb.subcategory_id,
@@ -76,7 +77,7 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
         spent: subcategorySpending[sb.subcategory_id] || 0,
         budget: sb.budget_amount,
       }));
-      
+
       return {
         id: budget.id,
         categoryId: budget.category_id,
@@ -188,11 +189,11 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {status === "overspent" ? (
                       <Badge variant="destructive" className="text-xs">
-                        Over by ₹{Math.abs(remaining).toFixed(2)}
+                        Over by {formatCurrency(Math.abs(remaining))}
                       </Badge>
                     ) : (
                       <span className="text-xs md:text-sm text-muted-foreground whitespace-nowrap">
-                        ₹{remaining.toFixed(2)} left
+                        {formatCurrency(remaining)} left
                       </span>
                     )}
                   </div>
@@ -206,7 +207,7 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
                   />
                   <div className="flex justify-between text-xs text-muted-foreground">
                     <span>
-                      ₹{category.spent.toFixed(2)} / ₹{category.budget.toFixed(2)}
+                      {formatCurrency(category.spent)} / {formatCurrency(category.budget)}
                     </span>
                     <span className={status === "overspent" ? "text-destructive font-medium" : ""}>
                       {percentage.toFixed(0)}%
@@ -232,11 +233,11 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
                               <div className="flex items-center gap-2 flex-shrink-0">
                                 {subStatus === "overspent" ? (
                                   <Badge variant="destructive" className="text-xs">
-                                    Over by ₹{Math.abs(subRemaining).toFixed(2)}
+                                    Over by {formatCurrency(Math.abs(subRemaining))}
                                   </Badge>
                                 ) : (
                                   <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                    ₹{subRemaining.toFixed(2)} left
+                                    {formatCurrency(subRemaining)} left
                                   </span>
                                 )}
                               </div>
@@ -248,7 +249,7 @@ export const CategoryBudgetTracker = ({ month, year,budgetBookId }: CategoryBudg
                             />
                             <div className="flex justify-between text-xs text-muted-foreground">
                               <span>
-                                ₹{sub.spent.toFixed(2)} / ₹{sub.budget.toFixed(2)}
+                                {formatCurrency(sub.spent)} / {formatCurrency(sub.budget)}
                               </span>
                               <span className={subStatus === "overspent" ? "text-destructive font-medium" : ""}>
                                 {subPercentage.toFixed(0)}%

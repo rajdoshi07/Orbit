@@ -92,7 +92,7 @@ const Auth = () => {
   if (showResetPassword) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md shadow-elegant">
+        <Card className="w-full max-w-[90vw] md:max-w-md shadow-elegant">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
             <CardDescription>
@@ -135,9 +135,9 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-elegant">
+      <Card className="w-full max-w-[90vw] md:max-w-md shadow-elegant">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          <CardTitle className="text-2xl md:text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
             Family Expense Manager
           </CardTitle>
           <CardDescription>

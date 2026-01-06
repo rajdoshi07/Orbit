@@ -11,6 +11,7 @@ import { useTransactions } from "@/hooks/useTransactions";
 import { useCategories } from "@/hooks/useCategories";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatCurrency } from "@/lib/utils";
 
 const chartConfig = {
   expense: { label: "Expense", color: "hsl(var(--warning))" },
@@ -55,7 +56,7 @@ const Analytics = () => {
   // Category breakdown for current month
   const categoryData = useMemo(() => {
     const categoryTotals: Record<string, number> = {};
-    
+
     const currentMonthTransactions = transactionsQueries[6]?.data || [];
     currentMonthTransactions
       .filter(t => t.type === 'expense' && t.category_id)
@@ -141,7 +142,7 @@ const Analytics = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
       <DashboardHeader />
-      
+
       <div className="container mx-auto px-4 py-4 md:py-8">
         <Button
           variant="ghost"
@@ -225,7 +226,7 @@ const Analytics = () => {
                     <CardTitle className="text-lg">{cat.name}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold text-warning">₹{cat.value.toFixed(2)}</div>
+                    <div className="text-2xl font-bold text-warning">{formatCurrency(cat.value)}</div>
                     <p className="text-sm text-muted-foreground mt-1">
                       {((cat.value / categoryData.reduce((sum, c) => sum + c.value, 0)) * 100).toFixed(1)}% of total expenses
                     </p>
@@ -267,20 +268,20 @@ const Analytics = () => {
                   <CardContent className="space-y-2">
                     <div>
                       <p className="text-sm text-muted-foreground">Expenses</p>
-                      <p className="text-xl font-bold text-warning">₹{member.expense.toFixed(2)}</p>
+                      <p className="text-xl font-bold text-warning">{formatCurrency(member.expense)}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Income</p>
-                      <p className="text-xl font-bold text-success">₹{member.income.toFixed(2)}</p>
+                      <p className="text-xl font-bold text-success">{formatCurrency(member.income)}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Investments</p>
-                      <p className="text-xl font-bold text-accent">₹{member.investment.toFixed(2)}</p>
+                      <p className="text-xl font-bold text-accent">{formatCurrency(member.investment)}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Net</p>
                       <p className={`text-xl font-bold ${member.income - member.expense - member.investment >= 0 ? 'text-success' : 'text-warning'}`}>
-                        ₹{(member.income - member.expense - member.investment).toFixed(2)}
+                        {formatCurrency(member.income - member.expense - member.investment)}
                       </p>
                     </div>
                   </CardContent>
@@ -318,7 +319,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹{currentMonthExpense.toFixed(2)}</p>
+                    <p className="text-lg font-bold text-warning">{formatCurrency(currentMonthExpense)}</p>
                     <p className="text-xs text-muted-foreground">Expenses</p>
                   </div>
                 </CardContent>
@@ -330,7 +331,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹{lastMonthExpense.toFixed(2)}</p>
+                    <p className="text-lg font-bold text-warning">{formatCurrency(lastMonthExpense)}</p>
                     <p className="text-xs text-muted-foreground">Expenses</p>
                   </div>
                 </CardContent>
@@ -342,7 +343,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹{avgExpense.toFixed(2)}</p>
+                    <p className="text-lg font-bold text-warning">{formatCurrency(avgExpense)}</p>
                     <p className="text-xs text-muted-foreground">Last 7 months</p>
                   </div>
                 </CardContent>
@@ -354,7 +355,7 @@ const Analytics = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">₹{totalExpense.toFixed(2)}</p>
+                    <p className="text-lg font-bold text-warning">{formatCurrency(totalExpense)}</p>
                     <p className="text-xs text-muted-foreground">Total Expenses</p>
                   </div>
                 </CardContent>

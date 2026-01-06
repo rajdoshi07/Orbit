@@ -56,7 +56,7 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
     <div className="space-y-2 md:space-y-3">
       {displayTransactions.map((transaction) => {
         const style = getTransactionStyle(transaction.type);
-        
+
         return (
           <div
             key={transaction.id}

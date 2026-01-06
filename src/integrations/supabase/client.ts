@@ -8,10 +8,26 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
+import { Preferences } from '@capacitor/preferences';
+
+const customStorage = {
+  async getItem(key: string): Promise<string | null> {
+    const { value } = await Preferences.get({ key });
+    return value;
+  },
+  async setItem(key: string, value: string): Promise<void> {
+    await Preferences.set({ key, value });
+  },
+  async removeItem(key: string): Promise<void> {
+    await Preferences.remove({ key });
+  },
+};
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: localStorage,
-    persistSession: true,
+    storage: customStorage,
     autoRefreshToken: true,
-  }
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
 });

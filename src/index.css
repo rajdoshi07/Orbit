@@ -47,7 +47,7 @@ All colors MUST be HSL.
     --gradient-primary: linear-gradient(135deg, hsl(195 75% 35%), hsl(195 65% 50%));
     --gradient-success: linear-gradient(135deg, hsl(155 65% 45%), hsl(155 60% 55%));
     --gradient-warning: linear-gradient(135deg, hsl(35 95% 55%), hsl(35 90% 65%));
-    
+
     --shadow-soft: 0 2px 8px -2px hsl(215 25% 15% / 0.08);
     --shadow-medium: 0 4px 16px -4px hsl(215 25% 15% / 0.12);
     --shadow-glow: 0 0 32px hsl(195 75% 35% / 0.15);
@@ -91,7 +91,7 @@ All colors MUST be HSL.
     --gradient-primary: linear-gradient(135deg, hsl(195 75% 50%), hsl(195 65% 60%));
     --gradient-success: linear-gradient(135deg, hsl(155 60% 50%), hsl(155 55% 60%));
     --gradient-warning: linear-gradient(135deg, hsl(35 90% 60%), hsl(35 85% 70%));
-    
+
     --shadow-soft: 0 2px 8px -2px hsl(0 0% 0% / 0.3);
     --shadow-medium: 0 4px 16px -4px hsl(0 0% 0% / 0.4);
     --shadow-glow: 0 0 32px hsl(195 75% 50% / 0.25);
@@ -101,6 +101,18 @@ All colors MUST be HSL.
 @layer base {
   * {
     @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    @apply w-full max-w-[100vw] overflow-x-hidden;
+    margin: 0;
+    padding: 0;
+  }
+
+  #root {
+    @apply relative min-h-screen;
   }
 
   body {

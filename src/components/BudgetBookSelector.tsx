@@ -42,8 +42,10 @@ export const BudgetBookSelector = () => {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className="gap-2">
-          <BookOpen className="h-4 w-4" />
-          {currentBudgetBook?.name || 'Select Budget Book'}
+          <BookOpen className="h-4 w-4 shrink-0" />
+          <span className="truncate hidden md:inline-block max-w-[200px]">
+            {currentBudgetBook?.name || 'Select Budget Book'}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

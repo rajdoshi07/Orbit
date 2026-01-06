@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
+import { formatCurrency } from "@/lib/utils";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
 import { useAddRecurringTransaction } from "@/hooks/useRecurringTransactions";
 
@@ -42,10 +43,10 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
       const startDate = formData.get("start_date") as string;
       const time = formData.get("time") as string;
       const endDate = formData.get("end_date") as string;
-      
+
       // Convert to INR if needed
       const amountInINR = currency !== "INR" ? await convertToINR(amount, currency) : amount;
-      
+
       // Calculate next execution date
       const nextExecutionDate = new Date(`${startDate}T${time}`);
 
@@ -64,8 +65,7 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
       });
 
       toast.success(
-        `Recurring ${type === "income" ? "income" : "expense"} scheduled successfully!${
-          currency !== "INR" ? ` (Will be converted to ₹${amountInINR.toFixed(2)})` : ""
+        `Recurring ${type === "income" ? "income" : "expense"} scheduled successfully!${currency !== "INR" ? ` (Will be converted to ${formatCurrency(amountInINR)})` : ""
         }`
       );
       onOpenChange(false);
@@ -124,9 +124,9 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
 
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
-              <Select 
-                name="category" 
-                required 
+              <Select
+                name="category"
+                required
                 value={selectedCategory}
                 onValueChange={(value) => {
                   setSelectedCategory(value);
@@ -149,7 +149,7 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
             {selectedCategory && subcategories.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="subcategory">Subcategory (Optional)</Label>
-                <Select 
+                <Select
                   name="subcategory"
                   value={selectedSubcategory}
                   onValueChange={setSelectedSubcategory}
@@ -203,7 +203,7 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
                   defaultValue={new Date().toISOString().split('T')[0]}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="time">Time</Label>
                 <Input

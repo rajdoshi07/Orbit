@@ -12,6 +12,7 @@ import { useBudgets } from "@/hooks/useBudgets";
 import { useSubcategoryBudgets } from "@/hooks/useSubcategoryBudgets";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
@@ -25,11 +26,11 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth(); // 0-indexed, hooks handle conversion
   const currentYear = currentDate.getFullYear();
-  
+
   const { categories, isLoading: categoriesLoading } = useCategoriesWithMutations();
   const { upsertBudget } = useBudgets(currentMonth, currentYear);
   const { upsertSubcategoryBudget } = useSubcategoryBudgets(currentMonth, currentYear);
-  
+
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const currentBudgetBook = useBudgetBook().currentBudgetBook;
@@ -50,7 +51,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
       toast.error('User not authenticated');
       return;
     }
-    
+
     try {
       // Insert category
       const { data: newCategory, error: categoryError } = await supabase
@@ -81,7 +82,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Category added successfully!');
-      
+
       setNewCategoryName("");
       setNewCategoryBudget("");
       setShowAddCategory(false);
@@ -92,7 +93,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 
   const handleUpdateCategory = async (id: string) => {
     if (!editedCategoryName.trim()) return;
-    
+
     try {
       const { error } = await supabase
         .from('categories')
@@ -100,7 +101,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
         .eq('id', id);
 
       if (error) throw error;
-      
+
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       toast.success('Category updated successfully!');
       setEditingCategory(null);
@@ -192,7 +193,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 
                 {newCategoryType === 'expense' && (
                   <div className="space-y-2">
-                    <Label htmlFor="categoryBudget">Budget (Optional, ₹)</Label>
+                    <Label htmlFor="categoryBudget">Budget (Optional)</Label>
                     <Input
                       id="categoryBudget"
                       type="number"
@@ -336,11 +337,11 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
       const currentTotal = subcategoryBudgets
         .filter((sb: any) => sb.subcategory_id !== sub.id && allSubcategories.some((s: any) => s.id === sb.subcategory_id))
         .reduce((sum: number, sb: any) => sum + Number(sb.budget_amount), 0);
-      
+
       const newTotal = currentTotal + amount;
-      
+
       if (newTotal > Number(categoryBudget.budget_amount)) {
-        toast.error(`Subcategory budgets cannot exceed category budget of ₹${categoryBudget.budget_amount}. Current total: ₹${currentTotal}`);
+        toast.error(`Subcategory budgets cannot exceed category budget of ${formatCurrency(categoryBudget.budget_amount)}. Current total: ${formatCurrency(currentTotal)}`);
         return;
       }
     }
@@ -361,7 +362,7 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
           <span className="text-sm">{sub.name}</span>
           {subBudget && categoryType === 'expense' && (
             <Badge variant="outline" className="ml-2 text-xs">
-              Target: ₹{subBudget.budget_amount}
+              Target: {formatCurrency(subBudget.budget_amount)}
             </Badge>
           )}
         </div>
@@ -377,7 +378,7 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
         <div className="flex gap-2 pl-6">
           <Input
             type="number"
-            placeholder="Budget (₹)"
+            placeholder="Budget"
             value={subBudgetAmount}
             onChange={(e) => setSubBudgetAmount(e.target.value)}
             className="text-xs h-8"
@@ -401,10 +402,10 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
   const { subcategories } = useSubcategoriesWithMutations(category.id);
   const { budgets } = useBudgets(currentMonth, currentYear);
   const { subcategoryBudgets } = useSubcategoryBudgets(currentMonth, currentYear);
-  
+
   const categoryBudget = budgets.find(b => b.category_id === category.id);
   const [categoryBudgetAmount, setCategoryBudgetAmount] = useState(categoryBudget?.budget_amount?.toString() || '');
-  
+
   const handleDeleteCategory = async () => {
     try {
       const { error } = await supabase
@@ -413,7 +414,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
         .eq('id', category.id);
 
       if (error) throw error;
-      
+
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({ queryKey: ['subcategories'] });
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
@@ -422,7 +423,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
       toast.error(error.message || 'Failed to delete category');
     }
   };
-  
+
   const handleDeleteSubcategory = async (subcategoryId: string) => {
     try {
       const { error } = await supabase
@@ -431,7 +432,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
         .eq('id', subcategoryId);
 
       if (error) throw error;
-      
+
       queryClient.invalidateQueries({ queryKey: ['subcategories'] });
       toast.success('Subcategory deleted successfully!');
     } catch (error: any) {
@@ -470,7 +471,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
               <span className="font-semibold">{category.name}</span>
               {categoryBudget && category.type === 'expense' && (
                 <Badge variant="outline" className="ml-2 text-xs">
-                  Target: ₹{categoryBudget.budget_amount}
+                  Target: {formatCurrency(categoryBudget.budget_amount)}
                 </Badge>
               )}
             </div>
@@ -532,7 +533,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
               type="number"
               value={newSubcategoryBudget}
               onChange={(e) => setNewSubcategoryBudget(e.target.value)}
-              placeholder="Budget (Optional, ₹)"
+              placeholder="Budget (Optional)"
               className="text-sm"
             />
           )}
