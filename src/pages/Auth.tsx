@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Zap, Circle } from 'lucide-react';
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -137,8 +137,22 @@ const Auth = () => {
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
       <Card className="w-full max-w-[90vw] md:max-w-md shadow-elegant">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl md:text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-            Family Expense Manager
+          <CardTitle className="flex items-center justify-center">
+            <div className="flex flex-col justify-center">
+              <div className="flex items-center gap-0">
+                <div className="flex flex-col justify-center -ml-1">
+                  <span className="text-3xl font-black text-black tracking-tight leading-none italic font-poppins flex items-center">
+                    <div className="relative inline-flex items-center justify-center mr-[1px]">
+                      <span className="text-4xl text-black">O</span>
+                      <div className="absolute inset-0 w-full h-full animate-[spin_3s_linear_infinite]">
+                        <Circle className="fill-warning text-warning h-2 w-2 absolute -top-1 left-1/2 -translate-x-1/2" />
+                      </div>
+                    </div>
+                    rbit
+                  </span>
+                </div>
+              </div>
+            </div>
           </CardTitle>
           <CardDescription>
             Track your family finances together

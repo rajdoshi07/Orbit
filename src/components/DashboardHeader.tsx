@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { AlignEndVertical, ArrowBigUp, ArrowUp, ArrowUpFromDot, ChevronsUp, Circle, CircleArrowOutUpRight, CircleChevronUp, CircleDashed, CircleDollarSign, CircleDotDashed, CircleFadingArrowUp, CircleMinus, CirclePlus, Currency, DollarSign, Dot, IndianRupee, LogOut, Settings, Shield, Sprout, Sunrise, Waypoints } from "lucide-react";
+import { Zap, LogOut, Circle, Banknote } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState } from "react";
-import { Line, LineChart } from "recharts";
+
 
 export const DashboardHeader = () => {
   const navigate = useNavigate();
@@ -37,26 +37,26 @@ export const DashboardHeader = () => {
         <div className="flex items-center justify-between">
 
 
-          <div className="flex items-center gap-1">
-
-
-
-            {/* 2. Text Container (Aligned with Logo) */}
+          <div className="flex items-center gap-3">
+            {/* 2. Text Container */}
             <div className="flex flex-col justify-center">
-
-              {/* Heading: Sleek, high-impact style */}
-              {/* Heading: Sleek, high-impact style - Stacked Layout */}
               <div className="flex items-center gap-0">
-                <span className="text-warning text-6xl font-black italic leading-[0.75] select-none pb-1">/</span>
                 <div className="flex flex-col justify-center -ml-1">
-                  <span className="text-xl font-black text-success tracking-tight leading-none italic">Cash</span>
-                  <span className="text-xl font-black text-primary tracking-tight leading-none italic -ml-2">Box</span>
+                  <span className="text-3xl font-black text-black tracking-tight leading-none italic font-poppins flex items-center">
+                    <div className="relative inline-flex items-center justify-center mr-[1px]">
+                      <span className="text-4xl text-black">O</span>
+                      <div className="absolute inset-0 w-full h-full animate-[spin_3s_linear_infinite]">
+                        <Circle className="fill-warning text-warning h-2 w-2 absolute -top-1 left-1/2 -translate-x-1/2" />
+                      </div>
+                    </div>
+                    rbit
+                  </span>
                 </div>
               </div>
-
-
             </div>
+
           </div>
+
 
 
 
