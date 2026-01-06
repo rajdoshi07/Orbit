@@ -356,7 +356,7 @@ const Transactions = () => {
                               <div className="flex items-start gap-2 mb-2">
                                 <div className="flex-1 min-w-0">
                                   <p className="font-semibold text-base truncate">
-                                    {transaction.description || 'No description'}
+                                    {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
                                   </p>
                                   <div className="flex gap-1 mt-1">
                                     {transaction.categories && (
@@ -406,8 +406,18 @@ const Transactions = () => {
                                       </AvatarFallback>
                                     </Avatar>
                                     <span>{transaction.profiles.full_name}</span>
+                                    <span>•</span>
                                   </>
                                 )}
+                                <span>
+                                  {new Date(transaction.transaction_date).toLocaleString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: 'numeric',
+                                    minute: 'numeric',
+                                    hour12: true
+                                  })}
+                                </span>
                               </div>
                             </>
                           )}

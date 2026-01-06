@@ -92,7 +92,8 @@ export const CategoryBudgetTracker = ({ month, year, budgetBookId }: CategoryBud
 
   const getProgressStatus = (spent: number, budget: number) => {
     const percentage = (spent / budget) * 100;
-    if (percentage >= 100) return "overspent";
+    if (percentage > 100) return "overspent";
+    if (percentage == 100) return "utilised";
     if (percentage >= 80) return "warning";
     return "normal";
   };
@@ -103,6 +104,8 @@ export const CategoryBudgetTracker = ({ month, year, budgetBookId }: CategoryBud
         return "bg-destructive";
       case "warning":
         return "bg-warning";
+      case "utilised":
+        return "bg-gray-500";
       default:
         return "bg-success";
     }

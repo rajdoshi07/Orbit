@@ -69,7 +69,7 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
             <div className="flex-1 min-w-0">
               <div className="flex items-start md:items-center gap-1 md:gap-2 mb-1 flex-col md:flex-row">
                 <p className="font-semibold text-sm md:text-base truncate">
-                  {transaction.description || 'No description'}
+                  {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
                 </p>
                 {transaction.categories && (
                   <Badge variant="outline" className="text-xs w-fit">
@@ -86,11 +86,17 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
                       </AvatarFallback>
                     </Avatar>
                     <span className="truncate">{transaction.profiles.full_name}</span>
-                    <span className="hidden md:inline">•</span>
+                    <span>•</span>
                   </>
                 )}
-                <span className="hidden md:inline">
-                  {new Date(transaction.transaction_date).toLocaleDateString()}
+                <span>
+                  {new Date(transaction.transaction_date).toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: 'numeric',
+                    hour12: true
+                  })}
                 </span>
               </div>
             </div>
