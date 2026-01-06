@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Cash Beam</string>
-    <string name="title_activity_main">Cash Beam</string>
+    <string name="app_name">Orbit</string>
+    <string name="title_activity_main">Orbit</string>
     <string name="package_name">com.fambudgetsync.app</string>
     <string name="custom_url_scheme">com.fambudgetsync.app</string>
 </resources>
