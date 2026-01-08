@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Zap, LogOut, Circle, Banknote } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import OrbitLogo from './OrbitLogo';
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { BudgetBookSelector } from "./BudgetBookSelector";
@@ -41,17 +42,7 @@ export const DashboardHeader = () => {
             {/* 2. Text Container */}
             <div className="flex flex-col justify-center">
               <div className="flex items-center gap-0">
-                <div className="flex flex-col justify-center -ml-1">
-                  <span className="text-3xl font-black text-black tracking-tight leading-none italic font-poppins flex items-center">
-                    <div className="relative inline-flex items-center justify-center mr-[1px]">
-                      <span className="text-4xl text-black">O</span>
-                      <div className="absolute inset-0 w-full h-full animate-[spin_3s_linear_infinite]">
-                        <Circle className="fill-warning text-warning h-2 w-2 absolute -top-1 left-1/2 -translate-x-1/2" />
-                      </div>
-                    </div>
-                    rbit
-                  </span>
-                </div>
+                <OrbitLogo />
               </div>
             </div>
 

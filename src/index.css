@@ -119,3 +119,62 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes orbit-3d-true {
+  0% {
+    transform: rotateZ(45deg) rotateY(0deg) translateX(18px) rotateY(0deg) scale(1.1);
+  }
+
+  50% {
+    transform: rotateZ(45deg) rotateY(180deg) translateX(18px) rotateY(-180deg) scale(0.8);
+  }
+
+  100% {
+    transform: rotateZ(45deg) rotateY(360deg) translateX(18px) rotateY(-360deg) scale(1.1);
+  }
+}
+
+@keyframes orbit-3d-true-reverse {
+  0% {
+    transform: rotateZ(-45deg) rotateY(360deg) translateX(-18px) rotateY(-360deg) scale(1.1);
+  }
+
+  50% {
+    transform: rotateZ(-45deg) rotateY(180deg) translateX(-18px) rotateY(-180deg) scale(0.8);
+  }
+
+  100% {
+    transform: rotateZ(-45deg) rotateY(0deg) translateX(-18px) rotateY(0deg) scale(1.1);
+  }
+}
+
+.animate-orbit-3d-true {
+  animation: orbit-3d-true 4s linear infinite;
+  transform-style: preserve-3d;
+}
+
+.animate-orbit-3d-true-reverse {
+  animation: orbit-3d-true-reverse 4s linear infinite;
+  transform-style: preserve-3d;
+}
+
+/* Comet Trail Delays (Lagging behind in a 4s loop) */
+.trail-1 {
+  animation-delay: -3.9s;
+  opacity: 0.7;
+  scale: 0.8;
+}
+
+.trail-2 {
+  animation-delay: -3.8s;
+  opacity: 0.4;
+  scale: 0.6;
+}
+
+.perspective-500 {
+  perspective: 500px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
