@@ -8,35 +8,32 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
-import { BookOpen, Check } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Plus, Layout, Settings } from "lucide-react";
+import OrbitLogo from "./OrbitLogo";
 
 export const BudgetBookSelector = () => {
-  /*
-   const { currentBudgetBook, budgetBooks, setCurrentBudgetBook, isLoading } = useBudgetBook();
-  
-    if (isLoading) {
-      return (
-        <Button variant="outline" className="gap-2" disabled>
-          <BookOpen className="h-4 w-4" />
-          Loading...
-        </Button>
-      );
-    }
-  
-    if (budgetBooks.length === 0) {
-      return (
-        <Button variant="outline" className="gap-2" disabled>
-          <BookOpen className="h-4 w-4" />
-          No Budget Books
-        </Button>
-      );
-    }
-  
-  */
+  const { currentBudgetBook, budgetBooks, setCurrentBudgetBook, isLoading } = useBudgetBook();
 
-  const { currentBudgetBook, budgetBooks, setCurrentBudgetBook } = useBudgetBook();
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+        <OrbitLogo showText={false} size="sm" className="opacity-50" />
+        <span>Loading...</span>
+      </div>
+    );
+  }
+
+  if (budgetBooks.length === 0) {
+    return (
+      <Button variant="outline" className="gap-2" disabled>
+        <BookOpen className="h-4 w-4" />
+        No Budget Books
+      </Button>
+    );
+  }
+
   console.log(budgetBooks);
-  if (budgetBooks.length === 0) return null;
+  // if (budgetBooks.length === 0) return null; // This line is now redundant due to the above block
 
   return (
     <DropdownMenu>

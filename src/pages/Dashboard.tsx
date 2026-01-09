@@ -25,8 +25,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
+import PageLoader from "@/components/PageLoader";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const Dashboard = () => {
+  const isMobile = useIsMobile();
   const { currentBudgetBook, isLoading: budgetBookLoading } = useBudgetBook();
   const navigate = useNavigate();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -140,14 +143,7 @@ const Dashboard = () => {
 
   // Show loading while budget books are being fetched
   if (budgetBookLoading) {
-    return (
-      <>
-        <DashboardHeader />
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center">Loading...</div>
-        </div>
-      </>
-    );
+    return <PageLoader />;
   }
 
   // Show empty state if no budget book is selected
@@ -162,235 +158,199 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-24 md:pb-8">
-      <DashboardHeader />
+      <div className="animate-fade-in-up">
+        <DashboardHeader />
 
-      <div className="container mx-auto px-4 py-4 md:py-8">
-        {/* Month/Year Filter */}
-        <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
-          <div className="flex items-center gap-2 md:gap-3 flex-1 w-full">
-            <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-            <div className="flex gap-2 flex-1 w-full">
-              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="flex-1 min-w-[0] md:w-[180px]">
-                  <SelectValue placeholder="Select month" />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month) => (
-                    <SelectItem key={month.value} value={month.value}>
-                      {month.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="flex-1 min-w-[0] md:w-[120px]">
-                  <SelectValue placeholder="Select year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {years.map((year) => (
-                    <SelectItem key={year.value} value={year.value}>
-                      {year.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        <div className="container mx-auto px-4 py-4 md:py-8">
+          {/* Month/Year Filter */}
+          <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
+            <div className="flex items-center gap-2 md:gap-3 flex-1 w-full">
+              <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+              <div className="flex gap-2 flex-1 w-full">
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="flex-1 min-w-[0] md:w-[180px]">
+                    <SelectValue placeholder="Select month" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((month) => (
+                      <SelectItem key={month.value} value={month.value}>
+                        {month.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={selectedYear} onValueChange={setSelectedYear}>
+                  <SelectTrigger className="flex-1 min-w-[0] md:w-[120px]">
+                    <SelectValue placeholder="Select year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((year) => (
+                      <SelectItem key={year.value} value={year.value}>
+                        {year.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Year to Date Summary */}
-        <Card className="mb-6 md:mb-8 p-4 md:p-6 shadow-medium bg-gradient-to-br from-primary/5 to-accent/5">
-          <h3 className="text-sm font-medium text-muted-foreground mb-3">
-            Year to Date (Jan - {getMonthName(selectedMonth)} {selectedYear})
+          {/* Year to Date Summary */}
+          <Card className="mb-6 md:mb-8 p-4 md:p-6 glass-card overflow-hidden">
+            <h3 className="text-sm font-medium text-muted-foreground mb-3">
+              Year to Date (Jan - {getMonthName(selectedMonth)} {selectedYear})
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Total Income</p>
+                <p className="text-xl md:text-2xl font-bold text-success">{formatCurrency(ytdStats.totalIncome)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
+                <p className="text-xl md:text-2xl font-bold text-warning">{formatCurrency(ytdStats.totalExpenses)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Investments</p>
+                <p className="text-xl md:text-2xl font-bold text-accent">{formatCurrency(ytdStats.totalInvestments)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
+                <p className="text-xl md:text-2xl font-bold text-primary">{formatCurrency(ytdStats.balance)}</p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Monthly Stats Overview */}
+          <h3 className="text-lg font-semibold mb-4">
+            {getMonthName(selectedMonth)} {selectedYear} Overview
           </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Total Income</p>
-              <p className="text-xl md:text-2xl font-bold text-success">{formatCurrency(ytdStats.totalIncome)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
-              <p className="text-xl md:text-2xl font-bold text-warning">{formatCurrency(ytdStats.totalExpenses)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Investments</p>
-              <p className="text-xl md:text-2xl font-bold text-accent">{formatCurrency(ytdStats.totalInvestments)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
-              <p className="text-xl md:text-2xl font-bold text-primary">{formatCurrency(ytdStats.balance)}</p>
-            </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6 md:mb-8">
+            <Card className="p-4 md:p-6 glass-card shadow-soft hover:shadow-medium transition-all cursor-default border-none">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs md:text-sm text-muted-foreground">Balance</span>
+                <Wallet className="h-4 w-4 md:h-5 md:w-5 text-primary" />
+              </div>
+              <div className="text-xl md:text-3xl font-bold text-primary truncate">{formatCurrency(stats.balance)}</div>
+            </Card>
+
+            <Card
+              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              onClick={() => setIsIncomeDetailOpen(true)}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs md:text-sm text-muted-foreground">Income</span>
+                <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-success" />
+              </div>
+              <div className="text-xl md:text-3xl font-bold text-success truncate">{formatCurrency(stats.totalIncome)}</div>
+              <p className="text-xs text-muted-foreground mt-2">Click for details</p>
+            </Card>
+
+            <Card
+              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              onClick={() => setIsExpenseDetailOpen(true)}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs md:text-sm text-muted-foreground">Expenses</span>
+                <TrendingDown className="h-4 w-4 md:h-5 md:w-5 text-warning" />
+              </div>
+              <div className="text-xl md:text-3xl font-bold text-warning truncate">{formatCurrency(stats.totalExpenses)}</div>
+              <p className="text-xs text-muted-foreground mt-2">Click for details</p>
+            </Card>
+
+            <Card
+              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              onClick={() => setIsInvestmentDetailOpen(true)}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs md:text-sm text-muted-foreground">Investments</span>
+                <PiggyBank className="h-4 w-4 md:h-5 md:w-5 text-accent" />
+              </div>
+              <div className="text-xl md:text-3xl font-bold text-accent">{formatCurrency(stats.totalInvestments)}</div>
+              <p className="text-xs text-muted-foreground mt-2">Click for details</p>
+            </Card>
+
+            <Card
+              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              onClick={() => setIsMembersListOpen(true)}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs md:text-sm text-muted-foreground">Members</span>
+                <Users className="h-4 w-4 md:h-5 md:w-5 text-muted-foreground" />
+              </div>
+              <div className="text-xl md:text-3xl font-bold">{memberCount}</div>
+              <p className="text-xs text-muted-foreground mt-2">Click for details</p>
+            </Card>
           </div>
-        </Card>
 
-        {/* Monthly Stats Overview */}
-        <h3 className="text-lg font-semibold mb-4">
-          {getMonthName(selectedMonth)} {selectedYear} Overview
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6 md:mb-8">
-          <Card className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-default">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs md:text-sm text-muted-foreground">Balance</span>
-              <Wallet className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold text-primary truncate">{formatCurrency(stats.balance)}</div>
-          </Card>
-
-          <Card
-            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
-            onClick={() => setIsIncomeDetailOpen(true)}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs md:text-sm text-muted-foreground">Income</span>
-              <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-success" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold text-success truncate">{formatCurrency(stats.totalIncome)}</div>
-            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
-          </Card>
-
-          <Card
-            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
-            onClick={() => setIsExpenseDetailOpen(true)}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs md:text-sm text-muted-foreground">Expenses</span>
-              <TrendingDown className="h-4 w-4 md:h-5 md:w-5 text-warning" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold text-warning truncate">{formatCurrency(stats.totalExpenses)}</div>
-            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
-          </Card>
-
-          <Card
-            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
-            onClick={() => setIsInvestmentDetailOpen(true)}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs md:text-sm text-muted-foreground">Investments</span>
-              <PiggyBank className="h-4 w-4 md:h-5 md:w-5 text-accent" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold text-accent">{formatCurrency(stats.totalInvestments)}</div>
-            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
-          </Card>
-
-          <Card
-            className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
-            onClick={() => setIsMembersListOpen(true)}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs md:text-sm text-muted-foreground">Members</span>
-              <Users className="h-4 w-4 md:h-5 md:w-5 text-muted-foreground" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold">{memberCount}</div>
-            <p className="text-xs text-muted-foreground mt-2">Click for details</p>
-          </Card>
-        </div>
-
-        {/* Budget Tracker */}
-        <Card className="shadow-medium">
-          <CategoryBudgetTracker
-            month={parseInt(selectedMonth)}
-            year={parseInt(selectedYear)}
-            budgetBookId={currentBudgetBook.id}
-          /></Card>
-
-        {/* Recent Transactions */}
-        <Card className="p-4 shadow-medium">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xl md:text-2xl">Recent Transactions</CardTitle>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate("/transactions")}
-              >
-                View All
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <TransactionList
+          {/* Budget Tracker */}
+          <Card className="shadow-medium">
+            <CategoryBudgetTracker
               month={parseInt(selectedMonth)}
               year={parseInt(selectedYear)}
-              limit={5}
-            />
-          </CardContent>
-        </Card>
+              budgetBookId={currentBudgetBook.id}
+            /></Card>
+
+          {/* Recent Transactions */}
+          <Card className="p-4 shadow-medium">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl md:text-2xl">Recent Transactions</CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate("/transactions")}
+                >
+                  View All
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TransactionList
+                month={parseInt(selectedMonth)}
+                year={parseInt(selectedYear)}
+                limit={5}
+              />
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      {/* Floating Action Buttons - Mobile */}
-      <div className="fixed bottom-6 right-4 md:hidden flex flex-col gap-3 z-50">
+      {/* Unified Action Buttons - Fixed at bottom */}
+      <div className="fixed bottom-6 right-4 flex flex-col md:flex-row items-end md:items-center gap-3 z-50">
         <Button
           onClick={() => navigate("/analytics")}
           variant="outline"
-          size="icon"
-          className="h-12 w-12 rounded-full shadow-lg bg-background border-2"
+          size={isMobile ? "icon" : "lg"}
+          className={`rounded-full shadow-lg bg-background border-2 ${isMobile ? 'h-12 w-12' : 'gap-2 shadow-soft px-6'}`}
         >
           <BarChart3 className="h-5 w-5" />
+          {!isMobile && <span>View Analytics</span>}
         </Button>
         <Button
           onClick={() => setIsCategoryDialogOpen(true)}
           variant="outline"
-          size="icon"
-          className="h-12 w-12 rounded-full shadow-lg bg-background border-2"
+          size={isMobile ? "icon" : "lg"}
+          className={`rounded-full shadow-lg bg-background border-2 ${isMobile ? 'h-12 w-12' : 'gap-2 shadow-soft px-6'}`}
         >
           <FolderTree className="h-5 w-5" />
+          {!isMobile && <span>Manage Categories</span>}
         </Button>
         <Button
           onClick={() => navigate("/recurring-transactions")}
           variant="outline"
-          size="icon"
-          className="h-12 w-12 rounded-full shadow-lg bg-background border-2"
+          size={isMobile ? "icon" : "lg"}
+          className={`rounded-full shadow-lg bg-background border-2 ${isMobile ? 'h-12 w-12' : 'gap-2 shadow-soft px-6'}`}
         >
           <Repeat className="h-5 w-5" />
+          {!isMobile && <span>Recurring Transactions</span>}
         </Button>
         <Button
           onClick={() => setIsAddDialogOpen(true)}
-          size="icon"
-          className="h-14 w-14 rounded-full shadow-lg"
+          size={isMobile ? "icon" : "lg"}
+          className={`rounded-full shadow-lg ${isMobile ? 'h-14 w-14' : 'gap-2 shadow-soft px-6'}`}
         >
-          <Plus className="h-6 w-6" />
-        </Button>
-      </div>
-
-      {/* Desktop Action Buttons */}
-      <div className="hidden md:flex gap-4 container mx-auto px-4 mb-8">
-        <Button
-          onClick={() => setIsAddDialogOpen(true)}
-          className="gap-2 shadow-soft"
-          size="lg"
-        >
-          <Plus className="h-5 w-5" />
-          Add Transaction
-        </Button>
-
-        <Button
-          onClick={() => navigate("/recurring-transactions")}
-          variant="outline"
-          className="gap-2 shadow-soft"
-          size="lg"
-        >
-          <Repeat className="h-5 w-5" />
-          Recurring Transactions
-        </Button>
-
-        <Button
-          onClick={() => setIsCategoryDialogOpen(true)}
-          variant="outline"
-          className="gap-2 shadow-soft"
-          size="lg"
-        >
-          <FolderTree className="h-5 w-5" />
-          Manage Categories
-        </Button>
-
-        <Button
-          onClick={() => navigate("/analytics")}
-          variant="outline"
-          className="gap-2 shadow-soft"
-          size="lg"
-        >
-          <BarChart3 className="h-5 w-5" />
-          View Analytics
+          <Plus className={`${isMobile ? 'h-6 w-6' : 'h-5 w-5'}`} />
+          {!isMobile && <span>Add Transaction</span>}
         </Button>
       </div>
 

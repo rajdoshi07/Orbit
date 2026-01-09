@@ -37,6 +37,11 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!selectedCategory) {
+      toast.error("Please select a category");
+      return;
+    }
+
     try {
       const formData = new FormData(e.target as HTMLFormElement);
       const amount = parseFloat(formData.get("amount") as string);
@@ -123,7 +128,9 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category" className="flex items-center gap-1">
+                Category <span className="text-destructive">*</span>
+              </Label>
               <Select
                 name="category"
                 required

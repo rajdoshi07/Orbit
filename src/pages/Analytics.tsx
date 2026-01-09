@@ -24,6 +24,7 @@ const Analytics = () => {
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
+  const [selectedCategory, setSelectedCategory] = useState<{ id: string, name: string } | null>(null);
 
   // Fetch data for last 7 months
   const monthsData = useMemo(() => {
@@ -67,20 +68,33 @@ const Analytics = () => {
         }
       });
 
-    const colors = [
-      "hsl(var(--chart-1))",
-      "hsl(var(--chart-2))",
-      "hsl(var(--chart-3))",
-      "hsl(var(--chart-4))",
-      "hsl(var(--chart-5))",
-    ];
-
     return Object.entries(categoryTotals).map(([name, value], index) => ({
       name,
       value,
-      fill: colors[index % colors.length],
+      fill: `hsl(var(--chart-${(index % 5) + 1}))`,
     }));
   }, [transactionsQueries, categories]);
+
+  // Subcategory breakdown for selected category
+  const subcategoryData = useMemo(() => {
+    if (!selectedCategory) return [];
+
+    const subcategoryTotals: Record<string, number> = {};
+    const currentMonthTransactions = transactionsQueries[6]?.data || [];
+
+    currentMonthTransactions
+      .filter(t => t.type === 'expense' && t.category_id === selectedCategory.id && t.subcategory_id)
+      .forEach(t => {
+        const subcategoryName = t.subcategories?.name || 'Other';
+        subcategoryTotals[subcategoryName] = (subcategoryTotals[subcategoryName] || 0) + (t.converted_amount || t.amount);
+      });
+
+    return Object.entries(subcategoryTotals).map(([name, value], index) => ({
+      name,
+      value,
+      fill: `hsl(var(--chart-${(index % 5) + 1}))`,
+    }));
+  }, [transactionsQueries, selectedCategory]);
 
   // Member spending data
   const memberData = useMemo(() => {
@@ -141,228 +155,249 @@ const Analytics = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
-      <DashboardHeader />
+      <div className="animate-fade-in-up">
+        <DashboardHeader />
 
-      <div className="container mx-auto px-4 py-4 md:py-8">
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/dashboard")}
-          className="mb-4 gap-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Dashboard
-        </Button>
+        <div className="container mx-auto px-4 py-4 md:py-8">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/dashboard")}
+            className="mb-4 gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Dashboard
+          </Button>
 
-        <h1 className="text-2xl md:text-3xl font-bold mb-6">Analytics & Insights</h1>
+          <h1 className="text-2xl md:text-3xl font-bold mb-6">Analytics & Insights</h1>
 
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="category">By Category</TabsTrigger>
-            <TabsTrigger value="member">By Member</TabsTrigger>
-            <TabsTrigger value="time">Time Analysis</TabsTrigger>
-          </TabsList>
+          <Tabs defaultValue="overview" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="category">By Category</TabsTrigger>
+              <TabsTrigger value="member">By Member</TabsTrigger>
+              <TabsTrigger value="time">Time Analysis</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <TabsContent value="overview" className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Monthly Trend</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={monthlyData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                          <XAxis dataKey="month" stroke="hsl(var(--foreground))" />
+                          <YAxis stroke="hsl(var(--foreground))" />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Legend />
+                          <Line type="monotone" dataKey="expense" stroke="hsl(var(--warning))" strokeWidth={2} name="Expense" />
+                          <Line type="monotone" dataKey="income" stroke="hsl(var(--success))" strokeWidth={2} name="Income" />
+                          <Line type="monotone" dataKey="investment" stroke="hsl(var(--accent))" strokeWidth={2} name="Investment" />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle>{selectedCategory ? `Breakdown: ${selectedCategory.name}` : "Expense by Category"}</CardTitle>
+                    {selectedCategory && (
+                      <Button variant="ghost" size="sm" onClick={() => setSelectedCategory(null)}>
+                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        Back
+                      </Button>
+                    )}
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <ChartContainer config={chartConfig} className="h-[350px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={selectedCategory ? subcategoryData : categoryData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={false}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                            onClick={(data) => {
+                              if (!selectedCategory) {
+                                const category = categories.find(c => c.name === data.name);
+                                if (category) setSelectedCategory(category);
+                              }
+                            }}
+                            style={{ cursor: selectedCategory ? 'default' : 'pointer' }}
+                          >
+                            {(selectedCategory ? subcategoryData : categoryData).map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.fill} />
+                            ))}
+                          </Pie>
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Legend
+                            verticalAlign="bottom"
+                            height={36}
+                            iconType="circle"
+                            wrapperStyle={{ paddingTop: '20px' }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="category" className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {categoryData.map((cat) => (
+                  <Card key={cat.name}>
+                    <CardHeader>
+                      <CardTitle className="text-lg">{cat.name}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-warning">{formatCurrency(cat.value)}</div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {((cat.value / categoryData.reduce((sum, c) => sum + c.value, 0)) * 100).toFixed(1)}% of total expenses
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="member" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Monthly Trend</CardTitle>
+                  <CardTitle>Member Activity</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                  <ChartContainer config={chartConfig} className="h-[400px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={monthlyData}>
+                      <BarChart data={memberData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis dataKey="name" stroke="hsl(var(--foreground))" />
+                        <YAxis stroke="hsl(var(--foreground))" />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Legend />
+                        <Bar dataKey="expense" fill="hsl(var(--warning))" name="Expense" />
+                        <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
+                        <Bar dataKey="investment" fill="hsl(var(--accent))" name="Investment" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {memberData.map((member) => (
+                  <Card key={member.name}>
+                    <CardHeader>
+                      <CardTitle className="text-lg">{member.name}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Expenses</p>
+                        <p className="text-xl font-bold text-warning">{formatCurrency(member.expense)}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Income</p>
+                        <p className="text-xl font-bold text-success">{formatCurrency(member.income)}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Investments</p>
+                        <p className="text-xl font-bold text-accent">{formatCurrency(member.investment)}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Net</p>
+                        <p className={`text-xl font-bold ${member.income - member.expense - member.investment >= 0 ? 'text-success' : 'text-warning'}`}>
+                          {formatCurrency(member.income - member.expense - member.investment)}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="time" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Monthly Comparison</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer config={chartConfig} className="h-[400px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={monthlyData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                         <XAxis dataKey="month" stroke="hsl(var(--foreground))" />
                         <YAxis stroke="hsl(var(--foreground))" />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <Legend />
-                        <Line type="monotone" dataKey="expense" stroke="hsl(var(--warning))" strokeWidth={2} name="Expense" />
-                        <Line type="monotone" dataKey="income" stroke="hsl(var(--success))" strokeWidth={2} name="Income" />
-                        <Line type="monotone" dataKey="investment" stroke="hsl(var(--accent))" strokeWidth={2} name="Investment" />
-                      </LineChart>
+                        <Bar dataKey="expense" fill="hsl(var(--warning))" name="Expense" />
+                        <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
+                      </BarChart>
                     </ResponsiveContainer>
                   </ChartContainer>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Expense by Category</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={categoryData}
-                          cx="50%"
-                          cy="50%"
-                          labelLine={false}
-                          label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                          outerRadius={80}
-                          fill="#8884d8"
-                          dataKey="value"
-                        >
-                          {categoryData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.fill} />
-                          ))}
-                        </Pie>
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="category" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {categoryData.map((cat) => (
-                <Card key={cat.name}>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">{cat.name}</CardTitle>
+                    <CardTitle className="text-sm">This Month</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold text-warning">{formatCurrency(cat.value)}</div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {((cat.value / categoryData.reduce((sum, c) => sum + c.value, 0)) * 100).toFixed(1)}% of total expenses
-                    </p>
+                    <div className="space-y-1">
+                      <p className="text-lg font-bold text-warning">{formatCurrency(currentMonthExpense)}</p>
+                      <p className="text-xs text-muted-foreground">Expenses</p>
+                    </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          </TabsContent>
 
-          <TabsContent value="member" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Member Activity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ChartContainer config={chartConfig} className="h-[400px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={memberData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="name" stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Legend />
-                      <Bar dataKey="expense" fill="hsl(var(--warning))" name="Expense" />
-                      <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
-                      <Bar dataKey="investment" fill="hsl(var(--accent))" name="Investment" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
-              </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {memberData.map((member) => (
-                <Card key={member.name}>
+                <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">{member.name}</CardTitle>
+                    <CardTitle className="text-sm">Last Month</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-2">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Expenses</p>
-                      <p className="text-xl font-bold text-warning">{formatCurrency(member.expense)}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Income</p>
-                      <p className="text-xl font-bold text-success">{formatCurrency(member.income)}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Investments</p>
-                      <p className="text-xl font-bold text-accent">{formatCurrency(member.investment)}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Net</p>
-                      <p className={`text-xl font-bold ${member.income - member.expense - member.investment >= 0 ? 'text-success' : 'text-warning'}`}>
-                        {formatCurrency(member.income - member.expense - member.investment)}
-                      </p>
+                  <CardContent>
+                    <div className="space-y-1">
+                      <p className="text-lg font-bold text-warning">{formatCurrency(lastMonthExpense)}</p>
+                      <p className="text-xs text-muted-foreground">Expenses</p>
                     </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          </TabsContent>
 
-          <TabsContent value="time" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Monthly Comparison</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ChartContainer config={chartConfig} className="h-[400px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={monthlyData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="month" stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Legend />
-                      <Bar dataKey="expense" fill="hsl(var(--warning))" name="Expense" />
-                      <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
-              </CardContent>
-            </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Avg/Month</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-1">
+                      <p className="text-lg font-bold text-warning">{formatCurrency(avgExpense)}</p>
+                      <p className="text-xs text-muted-foreground">Last 7 months</p>
+                    </div>
+                  </CardContent>
+                </Card>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">This Month</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">{formatCurrency(currentMonthExpense)}</p>
-                    <p className="text-xs text-muted-foreground">Expenses</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Last Month</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">{formatCurrency(lastMonthExpense)}</p>
-                    <p className="text-xs text-muted-foreground">Expenses</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Avg/Month</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">{formatCurrency(avgExpense)}</p>
-                    <p className="text-xs text-muted-foreground">Last 7 months</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Total (7M)</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-1">
-                    <p className="text-lg font-bold text-warning">{formatCurrency(totalExpense)}</p>
-                    <p className="text-xs text-muted-foreground">Total Expenses</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-        </Tabs>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Total (7M)</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-1">
+                      <p className="text-lg font-bold text-warning">{formatCurrency(totalExpense)}</p>
+                      <p className="text-xs text-muted-foreground">Total Expenses</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
       </div>
     </div>
   );

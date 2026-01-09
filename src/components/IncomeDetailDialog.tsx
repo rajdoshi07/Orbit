@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { formatCurrency } from "@/lib/utils";
 
 interface IncomeDetailDialogProps {
   open: boolean;
@@ -159,48 +160,45 @@ export const IncomeDetailDialog = ({
                       </div>
                     ) : (
                       <>
-                        <>
-                          <div className="flex flex-col gap-2 mb-2 w-full">
-                            <div className="flex items-start justify-between gap-2 w-full">
-                              <p className="font-semibold text-base truncate flex-1 min-w-0 pr-2">
-                                {income.description}
-                              </p>
-                              <div className="text-lg font-bold text-success flex-shrink-0 whitespace-nowrap">
-                                +₹{income.amount}
-                              </div>
-                            </div>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <p className="font-semibold text-sm md:text-base truncate flex-1">
+                            {income.description || income.categories?.name || 'Income'}
+                          </p>
+                          <div className="text-sm md:text-base font-bold text-success flex-shrink-0">
+                            +{formatCurrency(income.amount)}
+                          </div>
+                        </div>
 
-                            <div className="flex items-center justify-between gap-2 w-full">
-                              <Badge variant="outline" className="text-xs w-fit flex-shrink-0 max-w-[60%] truncate">
-                                {income.categories?.name}
-                              </Badge>
-
-                              <div className="flex items-center gap-1 flex-shrink-0">
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-8 w-8 p-0"
-                                  onClick={() => handleEdit(income)}
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                  onClick={() => setDeleteId(income.id)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
+                        <div className="flex flex-col gap-1 text-[10px] md:text-xs text-muted-foreground">
+                          <div className="flex items-center justify-between w-full">
+                            <Badge variant="outline" className="text-[10px] h-4">
+                              {income.categories?.name}
+                            </Badge>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0"
+                                onClick={() => handleEdit(income)}
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0 text-destructive"
+                                onClick={() => setDeleteId(income.id)}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                          <div className="flex items-center gap-1.5 font-medium">
                             <span className="truncate max-w-[100px]">{income.profiles?.full_name}</span>
                             <span>•</span>
                             <span>{new Date(income.transaction_date).toLocaleDateString()}</span>
                           </div>
-                        </>
+                        </div>
                       </>
                     )}
                   </div>

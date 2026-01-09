@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, CheckCircle } from 'lucide-react';
+import PageLoader from '@/components/PageLoader';
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const ResetPassword = () => {
 
   const handleUpdatePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    
+
     if (password !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
@@ -60,7 +61,7 @@ const ResetPassword = () => {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4 animate-fade-in-up">
         <Card className="w-full max-w-md shadow-elegant">
           <CardContent className="pt-6">
             <div className="flex flex-col items-center text-center space-y-4">
@@ -77,8 +78,8 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-elegant">
+    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4 animate-fade-in-up">
+      <Card className="w-full max-w-md shadow-elegant backdrop-blur-sm bg-background/80 border-white/20">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold">Set New Password</CardTitle>
           <CardDescription>

@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Loader2, ArrowLeft, Zap, Fingerprint } from 'lucide-react';
 import { biometricService } from '@/lib/biometricService';
 import OrbitLogo from '@/components/OrbitLogo';
+import PageLoader from '@/components/PageLoader';
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -127,16 +128,12 @@ const Auth = () => {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (showResetPassword) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4 animate-fade-in-up">
         <Card className="w-full max-w-[90vw] md:max-w-md shadow-elegant">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
@@ -179,8 +176,8 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4">
-      <Card className="w-full max-w-[90vw] md:max-w-md shadow-elegant">
+    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 flex items-center justify-center p-4 animate-fade-in-up">
+      <Card className="w-full max-w-[90vw] md:max-w-md shadow-elegant backdrop-blur-sm bg-background/80 border-white/20">
         <CardHeader className="text-center">
           <CardTitle className="flex items-center justify-center">
             <CardTitle className="text-2xl font-bold flex justify-center mb-2">

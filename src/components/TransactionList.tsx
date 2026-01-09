@@ -1,8 +1,22 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ArrowDownRight, ArrowUpRight, PiggyBank } from "lucide-react";
-import { useTransactions } from "@/hooks/useTransactions";
+import { ArrowDownRight, ArrowUpRight, PiggyBank, Trash2 } from "lucide-react";
+import { useTransactions, useDeleteTransaction } from "@/hooks/useTransactions";
 import { formatCurrency } from "@/lib/utils";
+import OrbitLogo from "./OrbitLogo";
+import { useState } from "react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "./ui/button";
 
 interface TransactionListProps {
   month: number;
@@ -12,11 +26,18 @@ interface TransactionListProps {
 
 export const TransactionList = ({ month, year, limit }: TransactionListProps) => {
   const { data: transactions = [], isLoading } = useTransactions(month, year);
+  const deleteMutation = useDeleteTransaction();
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const displayTransactions = limit ? transactions.slice(0, limit) : transactions;
 
   if (isLoading) {
-    return <div className="text-center py-4 text-muted-foreground">Loading...</div>;
+    return (
+      <div className="flex flex-col items-center justify-center py-12 gap-4">
+        <OrbitLogo showText={false} size="md" className="opacity-50" />
+        <p className="text-sm text-muted-foreground animate-pulse">Fetching transactions...</p>
+      </div>
+    );
   }
 
   if (displayTransactions.length === 0) {
@@ -53,6 +74,20 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
     }
   };
 
+  const handleDelete = async () => {
+    if (!deleteId) return;
+
+    deleteMutation.mutate(deleteId, {
+      onSuccess: () => {
+        toast.success("Transaction deleted successfully!");
+        setDeleteId(null);
+      },
+      onError: () => {
+        toast.error("Failed to delete transaction");
+      },
+    });
+  };
+
   return (
     <div className="space-y-2 md:space-y-3">
       {displayTransactions.map((transaction) => {
@@ -69,11 +104,23 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2 mb-0.5">
-                <p className="font-semibold text-sm md:text-base truncate flex-1">
-                  {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
-                </p>
-                <div className={`text-sm md:text-base font-bold flex-shrink-0 ${style.color}`}>
-                  {style.prefix}{formatCurrency(transaction.converted_amount || transaction.amount)}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm md:text-base truncate">
+                    {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`text-sm md:text-base font-bold flex-shrink-0 ${style.color}`}>
+                    {style.prefix}{formatCurrency(transaction.converted_amount || transaction.amount)}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => setDeleteId(transaction.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
 
@@ -122,6 +169,23 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
           </div>
         );
       })}
+
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Transaction?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the transaction.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

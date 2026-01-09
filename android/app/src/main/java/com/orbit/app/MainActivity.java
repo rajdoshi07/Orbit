@@ -1,4 +1,4 @@
-package com.fambudgetsync.app;
+package com.orbit.app;
 
 import com.getcapacitor.BridgeActivity;
 

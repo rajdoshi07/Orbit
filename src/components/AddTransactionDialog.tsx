@@ -38,6 +38,12 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!selectedCategory) {
+      toast.error("Please select a category");
+      return;
+    }
+
     setIsConverting(true);
 
     try {
@@ -126,7 +132,9 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category" className="flex items-center gap-1">
+                Category <span className="text-destructive">*</span>
+              </Label>
               <Select
                 name="category"
                 required
