@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBudgetBooks } from "@/hooks/useBudgetBooks";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
-import { Plus } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Layout, Plane } from "lucide-react";
 
 interface CreateBudgetBookDialogProps {
   open: boolean;
@@ -22,6 +23,7 @@ interface CreateBudgetBookDialogProps {
 
 export const CreateBudgetBookDialog = ({ open, onOpenChange }: CreateBudgetBookDialogProps) => {
   const [name, setName] = useState("");
+  const [bookType, setBookType] = useState<'standard' | 'event'>('standard');
   const { createBudgetBook, isCreating } = useBudgetBooks();
   const { refreshBudgetBooks } = useBudgetBook();
 
@@ -29,9 +31,10 @@ export const CreateBudgetBookDialog = ({ open, onOpenChange }: CreateBudgetBookD
     e.preventDefault();
     if (!name.trim()) return;
 
-    createBudgetBook(name, {
+    createBudgetBook({ name, book_type: bookType }, {
       onSuccess: () => {
         setName("");
+        setBookType('standard');
         onOpenChange(false);
         refreshBudgetBooks();
       },
@@ -45,19 +48,40 @@ export const CreateBudgetBookDialog = ({ open, onOpenChange }: CreateBudgetBookD
           <DialogHeader>
             <DialogTitle>Create Budget Book</DialogTitle>
             <DialogDescription>
-              Create a new budget book to manage your finances separately.
+              Choose the type of budget book that fits your needs.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+
+          <div className="grid gap-6 py-4">
             <div className="grid gap-2">
               <Label htmlFor="name">Budget Book Name</Label>
               <Input
                 id="name"
-                placeholder="e.g., Personal Budget, Family Budget"
+                placeholder={bookType === 'standard' ? "e.g., Personal Budget, Family Budget" : "e.g., Paris Trip, Birthday Party"}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={isCreating}
+                required
               />
+            </div>
+
+            <div className="grid gap-3">
+              <Label>Management Style</Label>
+              <Tabs value={bookType} onValueChange={(v) => setBookType(v as 'standard' | 'event')} className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="standard" className="gap-2">
+                    <Layout className="h-4 w-4" /> Standard
+                  </TabsTrigger>
+                  <TabsTrigger value="event" className="gap-2">
+                    <Plane className="h-4 w-4" /> Travel/Event
+                  </TabsTrigger>
+                </TabsList>
+                <div className="mt-3 text-xs text-muted-foreground px-1 italic">
+                  {bookType === 'standard' ?
+                    "Focuses on month-over-month daily expense management." :
+                    "Focuses on a combined total for a specific journey or event (no monthly reset)."}
+                </div>
+              </Tabs>
             </div>
           </div>
           <DialogFooter>

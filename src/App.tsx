@@ -28,7 +28,9 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (!user) {
-    return <Navigate to="/" replace />;
+    // Preserve the current location to redirect back after login
+    const currentPath = window.location.pathname + window.location.search;
+    return <Navigate to={`/?redirect=${encodeURIComponent(currentPath)}`} replace />;
   }
 
   return <>{children}</>;

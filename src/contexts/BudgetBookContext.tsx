@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 interface BudgetBook {
   id: string;
   name: string;
+  book_type: 'standard' | 'event';
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -42,14 +43,14 @@ export const BudgetBookProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       if (error) throw error;
 
-      setBudgetBooks(data || []);
-      
+      setBudgetBooks((data || []) as BudgetBook[]);
+
       // If no current book is set, set the first one
       if (!currentBudgetBook && data && data.length > 0) {
         const savedBookId = localStorage.getItem('currentBudgetBookId');
-        const bookToSet = savedBookId 
-          ? data.find(b => b.id === savedBookId) || data[0]
-          : data[0];
+        const bookToSet = savedBookId
+          ? (data as BudgetBook[]).find(b => b.id === savedBookId) || (data[0] as BudgetBook)
+          : (data[0] as BudgetBook);
         setCurrentBudgetBook(bookToSet);
       }
     } catch (error) {

@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
-import { BookOpen, Check, ChevronDown, Plus, Layout, Settings } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Plus, Layout, Settings, Plane } from "lucide-react";
 import OrbitLogo from "./OrbitLogo";
 
 export const BudgetBookSelector = () => {
@@ -55,7 +55,14 @@ export const BudgetBookSelector = () => {
             className="cursor-pointer"
           >
             <div className="flex items-center justify-between w-full">
-              <span>{book.name}</span>
+              <div className="flex items-center gap-2">
+                {book.book_type === 'event' ? (
+                  <Plane className="h-3.5 w-3.5 text-accent" />
+                ) : (
+                  <Layout className="h-3.5 w-3.5 text-primary" />
+                )}
+                <span>{book.name}</span>
+              </div>
               {currentBudgetBook?.id === book.id && (
                 <Check className="h-4 w-4" />
               )}

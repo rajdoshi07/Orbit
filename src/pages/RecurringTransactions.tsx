@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Plus, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 const RecurringTransactions = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const { currentBudgetBook } = useBudgetBook();
   const [showAddDialog, setShowAddDialog] = useState(false);
 
   return (
@@ -31,7 +33,7 @@ const RecurringTransactions = () => {
             <div>
               <h1 className="text-3xl font-bold mb-2">Recurring Transactions</h1>
               <p className="text-muted-foreground">
-                Manage your automated income and expenses
+                Manage your automated {currentBudgetBook?.book_type === 'event' ? 'target' : 'income'} and expenses
               </p>
             </div>
             <Button onClick={() => setShowAddDialog(true)} className="w-full md:w-auto">

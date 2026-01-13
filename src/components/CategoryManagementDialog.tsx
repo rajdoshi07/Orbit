@@ -185,8 +185,10 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="expense">Expense</SelectItem>
-                      <SelectItem value="income">Income</SelectItem>
-                      <SelectItem value="investment">Investment</SelectItem>
+                      <SelectItem value="income">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</SelectItem>
+                      {currentBudgetBook?.book_type !== 'event' && (
+                        <SelectItem value="investment">Investment</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -254,10 +256,10 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
             </div>
           </div>
 
-          {/* Income Categories */}
+          {/* Income/Target Categories */}
           <div>
             <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <Badge variant="outline" className="bg-success/10">Income</Badge>
+              <Badge variant="outline" className="bg-success/10">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</Badge>
               Categories
             </h3>
             <div className="space-y-3">
@@ -287,39 +289,43 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
           </div>
 
           {/* Investment Categories */}
-          <div>
-            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <Badge variant="outline" className="bg-accent/10">Investment</Badge>
-              Categories
-            </h3>
-            <div className="space-y-3">
-              {investmentCategories.map((category) => (
-                <CategoryCard
-                  key={category.id}
-                  category={category}
-                  editingCategory={editingCategory}
-                  editedCategoryName={editedCategoryName}
-                  setEditingCategory={setEditingCategory}
-                  setEditedCategoryName={setEditedCategoryName}
-                  handleUpdateCategory={handleUpdateCategory}
-                  showAddSubcategory={showAddSubcategory}
-                  setShowAddSubcategory={setShowAddSubcategory}
-                  newSubcategoryName={newSubcategoryName}
-                  setNewSubcategoryName={setNewSubcategoryName}
-                  newSubcategoryBudget={newSubcategoryBudget}
-                  setNewSubcategoryBudget={setNewSubcategoryBudget}
-                  handleAddSubcategory={handleAddSubcategory}
-                  upsertBudget={upsertBudget}
-                  upsertSubcategoryBudget={upsertSubcategoryBudget}
-                  currentMonth={currentMonth}
-                  currentYear={currentYear}
-                />
-              ))}
+
+          {/* Investment Categories - Hide for event books */}
+          {currentBudgetBook?.book_type !== 'event' && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                <Badge variant="outline" className="bg-accent/10">Investment</Badge>
+                Categories
+              </h3>
+              <div className="space-y-3">
+                {investmentCategories.map((category) => (
+                  <CategoryCard
+                    key={category.id}
+                    category={category}
+                    editingCategory={editingCategory}
+                    editedCategoryName={editedCategoryName}
+                    setEditingCategory={setEditingCategory}
+                    setEditedCategoryName={setEditedCategoryName}
+                    handleUpdateCategory={handleUpdateCategory}
+                    showAddSubcategory={showAddSubcategory}
+                    setShowAddSubcategory={setShowAddSubcategory}
+                    newSubcategoryName={newSubcategoryName}
+                    setNewSubcategoryName={setNewSubcategoryName}
+                    newSubcategoryBudget={newSubcategoryBudget}
+                    setNewSubcategoryBudget={setNewSubcategoryBudget}
+                    handleAddSubcategory={handleAddSubcategory}
+                    upsertBudget={upsertBudget}
+                    upsertSubcategoryBudget={upsertSubcategoryBudget}
+                    currentMonth={currentMonth}
+                    currentYear={currentYear}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </DialogContent >
+    </Dialog >
   );
 };
 

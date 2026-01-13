@@ -12,21 +12,28 @@ import { useCategories } from "@/hooks/useCategories";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
+import { calculateSettlements } from "@/lib/settlement";
 
-const chartConfig = {
-  expense: { label: "Expense", color: "hsl(var(--warning))" },
-  income: { label: "Income", color: "hsl(var(--success))" },
-  investment: { label: "Investment", color: "hsl(var(--accent))" },
-};
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 const Analytics = () => {
   const navigate = useNavigate();
+  const { currentBudgetBook } = useBudgetBook();
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
   const [selectedCategory, setSelectedCategory] = useState<{ id: string, name: string } | null>(null);
 
-  // Fetch data for last 7 months
+  // Month-based logic is only for standard books
+  const isStandard = currentBudgetBook?.book_type === 'standard';
+
+  const chartConfig = useMemo(() => ({
+    expense: { label: "Expense", color: "hsl(var(--warning))" },
+    income: { label: isStandard ? "Income" : "Target", color: "hsl(var(--success))" },
+    investment: { label: "Investment", color: "hsl(var(--accent))" },
+  }), [isStandard]);
+
+  // Fetch data for last 7 months (only needed for standard books trend)
   const monthsData = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) => {
       const date = new Date(currentYear, currentMonth - (6 - i));
@@ -34,18 +41,36 @@ const Analytics = () => {
     });
   }, [currentMonth, currentYear]);
 
-  // Fetch transactions for all 7 months
-  const transactionsQueries = monthsData.map(({ month, year }) =>
+  // For event books, we only need ONE call to get everything
+  // For standard books, we still do the 7-month trend
+  const transactionsQueries = monthsData.map(({ month, year }, index) =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     useTransactions(month, year)
   );
 
+  // If it's an event book, just use the first query (which returns everything anyway because of useTransactions update)
+  const eventTransactions = transactionsQueries[6]?.data || [];
+
   const { data: categories = [] } = useCategories();
-  const { data: profiles = [] } = useQuery({
-    queryKey: ['profiles'],
+
+
+  // Fetch ALL members of the budget book
+  const { data: bookMembers = [] } = useQuery({
+    queryKey: ['budget_book_members', currentBudgetBook?.id],
+    enabled: !!currentBudgetBook?.id,
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('*');
+      const { data, error } = await supabase
+        .from('budget_book_members')
+        .select(`
+          profile:profiles (
+            full_name,
+            id
+          )
+        `)
+        .eq('budget_book_id', currentBudgetBook.id);
+
       if (error) throw error;
-      return data;
+      return data.map((m: any) => m.profile);
     },
   });
 
@@ -54,12 +79,12 @@ const Analytics = () => {
     return transactionsQueries.flatMap(query => query.data || []);
   }, [transactionsQueries]);
 
-  // Category breakdown for current month
+  // Category breakdown
   const categoryData = useMemo(() => {
     const categoryTotals: Record<string, number> = {};
 
-    const currentMonthTransactions = transactionsQueries[6]?.data || [];
-    currentMonthTransactions
+    const sourceTransactions = isStandard ? (transactionsQueries[6]?.data || []) : eventTransactions;
+    sourceTransactions
       .filter(t => t.type === 'expense' && t.category_id)
       .forEach(t => {
         const category = categories.find(c => c.id === t.category_id);
@@ -80,9 +105,9 @@ const Analytics = () => {
     if (!selectedCategory) return [];
 
     const subcategoryTotals: Record<string, number> = {};
-    const currentMonthTransactions = transactionsQueries[6]?.data || [];
+    const sourceTransactions = isStandard ? (transactionsQueries[6]?.data || []) : eventTransactions;
 
-    currentMonthTransactions
+    sourceTransactions
       .filter(t => t.type === 'expense' && t.category_id === selectedCategory.id && t.subcategory_id)
       .forEach(t => {
         const subcategoryName = t.subcategories?.name || 'Other';
@@ -100,8 +125,15 @@ const Analytics = () => {
   const memberData = useMemo(() => {
     const memberTotals: Record<string, { expense: number; income: number; investment: number }> = {};
 
-    const currentMonthTransactions = transactionsQueries[6]?.data || [];
-    currentMonthTransactions.forEach(t => {
+    // Initialize all members with 0
+    bookMembers.forEach(member => {
+      if (member?.full_name) {
+        memberTotals[member.full_name] = { expense: 0, income: 0, investment: 0 };
+      }
+    });
+
+    const sourceTransactions = isStandard ? (transactionsQueries[6]?.data || []) : eventTransactions;
+    sourceTransactions.forEach(t => {
       const memberName = t.profiles?.full_name || 'Unknown';
       if (!memberTotals[memberName]) {
         memberTotals[memberName] = { expense: 0, income: 0, investment: 0 };
@@ -122,7 +154,7 @@ const Analytics = () => {
       income: totals.income,
       investment: totals.investment,
     }));
-  }, [transactionsQueries]);
+  }, [transactionsQueries, bookMembers, isStandard, eventTransactions]);
 
   // Monthly trend data
   const monthlyData = useMemo(() => {
@@ -153,6 +185,21 @@ const Analytics = () => {
   const avgExpense = monthlyData.reduce((sum, m) => sum + m.expense, 0) / monthlyData.length;
   const totalExpense = monthlyData.reduce((sum, m) => sum + m.expense, 0);
 
+  // Settlement Data
+  const settlements = useMemo(() => {
+    if (isStandard) return [];
+
+    // Prepare expense data for settlement
+    // We only care about how much each person PAID (expenses)
+    const expenses = memberData.map(m => ({
+      userId: m.name, // Using name as ID for simplicity since memberData groups by name
+      userName: m.name,
+      amount: m.expense
+    }));
+
+    return calculateSettlements(expenses);
+  }, [memberData, isStandard]);
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
       <div className="animate-fade-in-up">
@@ -171,40 +218,46 @@ const Analytics = () => {
           <h1 className="text-2xl md:text-3xl font-bold mb-6">Analytics & Insights</h1>
 
           <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+            <TabsList className={`grid w-full ${isStandard ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-4'}`}>
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="category">By Category</TabsTrigger>
               <TabsTrigger value="member">By Member</TabsTrigger>
-              <TabsTrigger value="time">Time Analysis</TabsTrigger>
+              {isStandard ? (
+                <TabsTrigger value="time">Time Analysis</TabsTrigger>
+              ) : (
+                <TabsTrigger value="settlement">Settlement</TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="overview" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Monthly Trend</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={monthlyData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                          <XAxis dataKey="month" stroke="hsl(var(--foreground))" />
-                          <YAxis stroke="hsl(var(--foreground))" />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Legend />
-                          <Line type="monotone" dataKey="expense" stroke="hsl(var(--warning))" strokeWidth={2} name="Expense" />
-                          <Line type="monotone" dataKey="income" stroke="hsl(var(--success))" strokeWidth={2} name="Income" />
-                          <Line type="monotone" dataKey="investment" stroke="hsl(var(--accent))" strokeWidth={2} name="Investment" />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                  </CardContent>
-                </Card>
+              <div className={`grid grid-cols-1 ${isStandard ? 'md:grid-cols-2' : ''} gap-6`}>
+                {isStandard && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Monthly Trend</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={monthlyData}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                            <XAxis dataKey="month" stroke="hsl(var(--foreground))" />
+                            <YAxis stroke="hsl(var(--foreground))" />
+                            <ChartTooltip content={<ChartTooltipContent />} />
+                            <Legend />
+                            <Line type="monotone" dataKey="expense" stroke="hsl(var(--warning))" strokeWidth={2} name="Expense" />
+                            <Line type="monotone" dataKey="income" stroke="hsl(var(--success))" strokeWidth={2} name={isStandard ? "Income" : "Target"} />
+                            <Line type="monotone" dataKey="investment" stroke="hsl(var(--accent))" strokeWidth={2} name="Investment" />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </ChartContainer>
+                    </CardContent>
+                  </Card>
+                )}
 
-                <Card>
+                <Card className={!isStandard ? 'max-w-3xl mx-auto w-full' : ''}>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle>{selectedCategory ? `Breakdown: ${selectedCategory.name}` : "Expense by Category"}</CardTitle>
+                    <CardTitle>{selectedCategory ? `Breakdown: ${selectedCategory.name}` : (isStandard ? "Expense by Category" : "Total Expense by Category")}</CardTitle>
                     {selectedCategory && (
                       <Button variant="ghost" size="sm" onClick={() => setSelectedCategory(null)}>
                         <ArrowLeft className="h-4 w-4 mr-2" />
@@ -285,8 +338,12 @@ const Analytics = () => {
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <Legend />
                         <Bar dataKey="expense" fill="hsl(var(--warning))" name="Expense" />
-                        <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
-                        <Bar dataKey="investment" fill="hsl(var(--accent))" name="Investment" />
+                        {isStandard && (
+                          <Bar dataKey="income" fill="hsl(var(--success))" name="Income" />
+                        )}
+                        {isStandard && (
+                          <Bar dataKey="investment" fill="hsl(var(--accent))" name="Investment" />
+                        )}
                       </BarChart>
                     </ResponsiveContainer>
                   </ChartContainer>
@@ -304,19 +361,85 @@ const Analytics = () => {
                         <p className="text-sm text-muted-foreground">Expenses</p>
                         <p className="text-xl font-bold text-warning">{formatCurrency(member.expense)}</p>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Income</p>
-                        <p className="text-xl font-bold text-success">{formatCurrency(member.income)}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Investments</p>
-                        <p className="text-xl font-bold text-accent">{formatCurrency(member.investment)}</p>
-                      </div>
+                      {isStandard && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Income</p>
+                          <p className="text-xl font-bold text-success">{formatCurrency(member.income)}</p>
+                        </div>
+                      )}
+                      {isStandard && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Investments</p>
+                          <p className="text-xl font-bold text-accent">{formatCurrency(member.investment)}</p>
+                        </div>
+                      )}
                       <div>
                         <p className="text-sm text-muted-foreground">Net</p>
                         <p className={`text-xl font-bold ${member.income - member.expense - member.investment >= 0 ? 'text-success' : 'text-warning'}`}>
                           {formatCurrency(member.income - member.expense - member.investment)}
                         </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="settlement" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Debt Settlement</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {settlements.length === 0 ? (
+                      <p className="text-muted-foreground text-center py-8">No settlements required or data unavailable.</p>
+                    ) : (
+                      settlements.map((settlement, index) => (
+                        <div key={index} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/50">
+                          <div className="flex items-center gap-3">
+                            <div className="bg-primary/10 text-primary w-8 h-8 rounded-full flex items-center justify-center font-bold">
+                              {index + 1}
+                            </div>
+                            <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
+                              <span className="font-semibold text-lg">{settlement.from}</span>
+                              <span className="text-muted-foreground text-sm md:text-base">pays</span>
+                              <span className="font-semibold text-lg">{settlement.to}</span>
+                            </div>
+                          </div>
+                          <div className="text-xl font-bold text-success">
+                            {formatCurrency(settlement.amount)}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {memberData.map((member) => (
+                  <Card key={member.name} className="bg-card/50">
+                    <CardContent className="pt-6">
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="font-semibold">{member.name}</h3>
+                        {member.expense - (totalExpense / memberData.length) > 0 ? (
+                          <span className="text-xs bg-success/10 text-success px-2 py-1 rounded-full">Gets back</span>
+                        ) : (
+                          <span className="text-xs bg-warning/10 text-warning px-2 py-1 rounded-full">Owes</span>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Paid:</span>
+                          <span>{formatCurrency(member.expense)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm font-medium">
+                          <span className="text-muted-foreground">Balance:</span>
+                          <span className={member.expense - (totalExpense / memberData.length) > 0 ? "text-success" : "text-warning"}>
+                            {formatCurrency(Math.abs(member.expense - (totalExpense / memberData.length)))}
+                          </span>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>

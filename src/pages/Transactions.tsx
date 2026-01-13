@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Trash2, Save, X, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTransactions, useUpdateTransaction, useDeleteTransaction } from '@/hooks/useTransactions';
+import { useBudgetBook } from '@/contexts/BudgetBookContext';
 import { useCategories, useSubcategories } from '@/hooks/useCategories';
 import { toast } from 'sonner';
 import {
@@ -33,6 +34,7 @@ import PageLoader from '@/components/PageLoader';
 
 const Transactions = () => {
   const navigate = useNavigate();
+  const { currentBudgetBook } = useBudgetBook();
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear().toString());
@@ -215,33 +217,35 @@ const Transactions = () => {
             )}
           </div>
 
-          {/* Month/Year Filter */}
-          <div className="flex gap-3 mb-6">
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select month" />
-              </SelectTrigger>
-              <SelectContent>
-                {months.map((month) => (
-                  <SelectItem key={month.value} value={month.value}>
-                    {month.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-[120px]">
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((year) => (
-                  <SelectItem key={year.value} value={year.value}>
-                    {year.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Month/Year Filter - Hidden for event-based books */}
+          {currentBudgetBook?.book_type === 'standard' && (
+            <div className="flex gap-3 mb-6">
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Select month" />
+                </SelectTrigger>
+                <SelectContent>
+                  {months.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="w-[120px]">
+                  <SelectValue placeholder="Select year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {years.map((year) => (
+                    <SelectItem key={year.value} value={year.value}>
+                      {year.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Filters */}
           <div className="flex flex-col md:flex-row gap-3 mb-6">
@@ -255,9 +259,11 @@ const Transactions = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="income">Income</SelectItem>
+                <SelectItem value="income">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</SelectItem>
                 <SelectItem value="expense">Expense</SelectItem>
-                <SelectItem value="investment">Investment</SelectItem>
+                {currentBudgetBook?.book_type !== 'event' && (
+                  <SelectItem value="investment">Investment</SelectItem>
+                )}
               </SelectContent>
             </Select>
 

@@ -12,6 +12,7 @@ import { CategoryBudgetTracker } from "@/components/CategoryBudgetTracker";
 import { IncomeDetailDialog } from "@/components/IncomeDetailDialog";
 import { ExpenseDetailDialog } from "@/components/ExpenseDetailDialog";
 import { InvestmentDetailDialog } from "@/components/InvestmentDetailDialog";
+import { TopSpenderDialog } from "@/components/TopSpenderDialog";
 import { TransactionList } from "@/components/TransactionList";
 import { MembersListDialog } from "@/components/MembersListDialog";
 import { useTransactions } from "@/hooks/useTransactions";
@@ -37,6 +38,7 @@ const Dashboard = () => {
   const [isIncomeDetailOpen, setIsIncomeDetailOpen] = useState(false);
   const [isExpenseDetailOpen, setIsExpenseDetailOpen] = useState(false);
   const [isInvestmentDetailOpen, setIsInvestmentDetailOpen] = useState(false);
+  const [isTopSpenderOpen, setIsTopSpenderOpen] = useState(false);
   const [isMembersListOpen, setIsMembersListOpen] = useState(false);
 
 
@@ -116,6 +118,23 @@ const Dashboard = () => {
     const investmentTransactions = transactions
       .filter(t => t.type === 'investment');
 
+    // Calculate Top Spender
+    const userSpending: Record<string, { name: string, amount: number }> = {};
+    expenseTransactions.forEach(t => {
+      const userId = t.user_id;
+      const userName = t.profiles?.full_name || 'Unknown';
+      if (!userSpending[userId]) {
+        userSpending[userId] = { name: userName, amount: 0 };
+      }
+      userSpending[userId].amount += (t.converted_amount || t.amount);
+    });
+
+    const sortedSpenders = Object.entries(userSpending)
+      .map(([id, data]) => ({ id, ...data }))
+      .sort((a, b) => b.amount - a.amount);
+
+    const topSpender = sortedSpenders[0] || { name: 'None', amount: 0 };
+
     return {
       totalIncome: income,
       totalExpenses: expenses,
@@ -123,14 +142,14 @@ const Dashboard = () => {
       balance: income - expenses - investments,
       incomeTransactions: incomeTransactions,
       expenseTransactions: expenseTransactions,
-      investmentTransactions: investmentTransactions
+      investmentTransactions: investmentTransactions,
+      topSpender,
+      sortedSpenders
     };
   }, [transactions]);
 
   // Calculate year to date stats
   const ytdStats = useMemo(() => {
-    // We'll calculate this by fetching all transactions from Jan to selected month
-    // For now, using monthly stats as placeholder
     return {
       totalIncome: stats.totalIncome,
       totalExpenses: stats.totalExpenses,
@@ -162,68 +181,76 @@ const Dashboard = () => {
         <DashboardHeader />
 
         <div className="container mx-auto px-4 py-4 md:py-8">
-          {/* Month/Year Filter */}
-          <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
-            <div className="flex items-center gap-2 md:gap-3 flex-1 w-full">
-              <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-              <div className="flex gap-2 flex-1 w-full">
-                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="flex-1 min-w-[0] md:w-[180px]">
-                    <SelectValue placeholder="Select month" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {months.map((month) => (
-                      <SelectItem key={month.value} value={month.value}>
-                        {month.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select value={selectedYear} onValueChange={setSelectedYear}>
-                  <SelectTrigger className="flex-1 min-w-[0] md:w-[120px]">
-                    <SelectValue placeholder="Select year" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {years.map((year) => (
-                      <SelectItem key={year.value} value={year.value}>
-                        {year.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+          {/* Month/Year Filter - Hidden for event-based books */}
+          {currentBudgetBook.book_type === 'standard' && (
+            <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
+              <div className="flex items-center gap-2 md:gap-3 flex-1 w-full">
+                <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                <div className="flex gap-2 flex-1 w-full">
+                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger className="flex-1 min-w-[0] md:w-[180px]">
+                      <SelectValue placeholder="Select month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {months.map((month) => (
+                        <SelectItem key={month.value} value={month.value}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={selectedYear} onValueChange={setSelectedYear}>
+                    <SelectTrigger className="flex-1 min-w-[0] md:w-[120px]">
+                      <SelectValue placeholder="Select year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {years.map((year) => (
+                        <SelectItem key={year.value} value={year.value}>
+                          {year.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Year to Date Summary */}
-          <Card className="mb-6 md:mb-8 p-4 md:p-6 glass-card overflow-hidden">
-            <h3 className="text-sm font-medium text-muted-foreground mb-3">
-              Year to Date (Jan - {getMonthName(selectedMonth)} {selectedYear})
+          {/* Overview Summary - Hidden for event books */}
+          {currentBudgetBook.book_type === 'standard' && (
+            <Card className="mb-6 md:mb-8 p-4 md:p-6 glass-card overflow-hidden">
+              <h3 className="text-sm font-medium text-muted-foreground mb-3">
+                {currentBudgetBook.book_type === 'standard'
+                  ? `Year to Date (Jan - ${getMonthName(selectedMonth)} ${selectedYear})`
+                  : 'Total Book Overview'}
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Total Income</p>
+                  <p className="text-xl md:text-2xl font-bold text-success">{formatCurrency(ytdStats.totalIncome)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
+                  <p className="text-xl md:text-2xl font-bold text-warning">{formatCurrency(ytdStats.totalExpenses)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Investments</p>
+                  <p className="text-xl md:text-2xl font-bold text-accent">{formatCurrency(ytdStats.totalInvestments)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
+                  <p className="text-xl md:text-2xl font-bold text-primary">{formatCurrency(ytdStats.balance)}</p>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Monthly Stats Overview Header - Hidden for event books */}
+          {currentBudgetBook.book_type === 'standard' && (
+            <h3 className="text-lg font-semibold mb-4">
+              {getMonthName(selectedMonth)} {selectedYear} Overview
             </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Total Income</p>
-                <p className="text-xl md:text-2xl font-bold text-success">{formatCurrency(ytdStats.totalIncome)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Total Expenses</p>
-                <p className="text-xl md:text-2xl font-bold text-warning">{formatCurrency(ytdStats.totalExpenses)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Investments</p>
-                <p className="text-xl md:text-2xl font-bold text-accent">{formatCurrency(ytdStats.totalInvestments)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Net Balance</p>
-                <p className="text-xl md:text-2xl font-bold text-primary">{formatCurrency(ytdStats.balance)}</p>
-              </div>
-            </div>
-          </Card>
-
-          {/* Monthly Stats Overview */}
-          <h3 className="text-lg font-semibold mb-4">
-            {getMonthName(selectedMonth)} {selectedYear} Overview
-          </h3>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6 md:mb-8">
             <Card className="p-4 md:p-6 glass-card shadow-soft hover:shadow-medium transition-all cursor-default border-none">
               <div className="flex items-center justify-between mb-2">
@@ -238,7 +265,7 @@ const Dashboard = () => {
               onClick={() => setIsIncomeDetailOpen(true)}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs md:text-sm text-muted-foreground">Income</span>
+                <span className="text-xs md:text-sm text-muted-foreground">{currentBudgetBook.book_type === 'event' ? 'Target' : 'Income'}</span>
                 <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-success" />
               </div>
               <div className="text-xl md:text-3xl font-bold text-success truncate">{formatCurrency(stats.totalIncome)}</div>
@@ -257,17 +284,33 @@ const Dashboard = () => {
               <p className="text-xs text-muted-foreground mt-2">Click for details</p>
             </Card>
 
-            <Card
-              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
-              onClick={() => setIsInvestmentDetailOpen(true)}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs md:text-sm text-muted-foreground">Investments</span>
-                <PiggyBank className="h-4 w-4 md:h-5 md:w-5 text-accent" />
-              </div>
-              <div className="text-xl md:text-3xl font-bold text-accent">{formatCurrency(stats.totalInvestments)}</div>
-              <p className="text-xs text-muted-foreground mt-2">Click for details</p>
-            </Card>
+            {currentBudgetBook.book_type === 'standard' ? (
+              <Card
+                className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+                onClick={() => setIsInvestmentDetailOpen(true)}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs md:text-sm text-muted-foreground">Investments</span>
+                  <PiggyBank className="h-4 w-4 md:h-5 md:w-5 text-accent" />
+                </div>
+                <div className="text-xl md:text-3xl font-bold text-accent">{formatCurrency(stats.totalInvestments)}</div>
+                <p className="text-xs text-muted-foreground mt-2">Click for details</p>
+              </Card>
+            ) : (
+              <Card
+                className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+                onClick={() => setIsTopSpenderOpen(true)}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs md:text-sm text-muted-foreground">Top Spender</span>
+                  <Users className="h-4 w-4 md:h-5 md:w-5 text-accent" />
+                </div>
+                <div className="text-lg md:text-2xl font-bold text-accent truncate">
+                  {stats.topSpender.name}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">{formatCurrency(stats.topSpender.amount)} total</p>
+              </Card>
+            )}
 
             <Card
               className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
@@ -283,12 +326,14 @@ const Dashboard = () => {
           </div>
 
           {/* Budget Tracker */}
-          <Card className="shadow-medium">
+          <Card className="shadow-medium mb-6 md:mb-8">
             <CategoryBudgetTracker
-              month={parseInt(selectedMonth)}
-              year={parseInt(selectedYear)}
+              month={currentBudgetBook.book_type === 'event' ? 0 : Number(selectedMonth)}
+              year={currentBudgetBook.book_type === 'event' ? 0 : Number(selectedYear)}
               budgetBookId={currentBudgetBook.id}
-            /></Card>
+              isEvent={currentBudgetBook.book_type === 'event'}
+            />
+          </Card>
 
           {/* Recent Transactions */}
           <Card className="p-4 shadow-medium">
@@ -389,6 +434,12 @@ const Dashboard = () => {
         year={selectedYear}
         totalInvestment={stats.totalInvestments}
         investmentTransactions={stats.investmentTransactions}
+      />
+
+      <TopSpenderDialog
+        open={isTopSpenderOpen}
+        onOpenChange={setIsTopSpenderOpen}
+        spenders={stats.sortedSpenders}
       />
 
       <MembersListDialog

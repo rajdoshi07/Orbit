@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState } from "react";
+import { NotificationCenter } from "./NotificationCenter";
 
 
 export const DashboardHeader = () => {
@@ -59,6 +60,7 @@ export const DashboardHeader = () => {
 
           <div className="flex items-center gap-2">
             <BudgetBookSelector />
+            <NotificationCenter />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">

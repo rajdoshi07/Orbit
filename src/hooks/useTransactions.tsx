@@ -36,11 +36,8 @@ export const useTransactions = (month: number, year: number) => {
     queryKey: ['transactions', month, year, currentBudgetBook?.id],
     queryFn: async () => {
       if (!user || !currentBudgetBook) return [];
-      
-      const startDate = new Date(year, month, 1);
-      const endDate = new Date(year, month + 1, 0, 23, 59, 59);
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('transactions')
         .select(`
           *,
@@ -48,10 +45,17 @@ export const useTransactions = (month: number, year: number) => {
           categories(name),
           subcategories(name)
         `)
-        .eq('budget_book_id', currentBudgetBook.id)
-        .gte('transaction_date', startDate.toISOString())
-        .lte('transaction_date', endDate.toISOString())
-        .order('transaction_date', { ascending: false });
+        .eq('budget_book_id', currentBudgetBook.id);
+
+      if (currentBudgetBook.book_type === 'standard') {
+        const startDate = new Date(year, month, 1);
+        const endDate = new Date(year, month + 1, 0, 23, 59, 59);
+        query = query
+          .gte('transaction_date', startDate.toISOString())
+          .lte('transaction_date', endDate.toISOString());
+      }
+
+      const { data, error } = await query.order('transaction_date', { ascending: false });
 
       if (error) throw error;
       return data as Transaction[];

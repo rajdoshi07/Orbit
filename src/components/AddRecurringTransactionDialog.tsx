@@ -10,6 +10,7 @@ import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
 import { formatCurrency } from "@/lib/utils";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
 import { useAddRecurringTransaction } from "@/hooks/useRecurringTransactions";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 interface AddRecurringTransactionDialogProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface AddRecurringTransactionDialogProps {
 }
 
 export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurringTransactionDialogProps) => {
+  const { currentBudgetBook } = useBudgetBook();
   const [type, setType] = useState<"income" | "expense">("expense");
   const [currency, setCurrency] = useState("INR");
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -69,8 +71,11 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
         is_active: true,
       });
 
+      const typeLabel = type === "income"
+        ? (currentBudgetBook?.book_type === 'event' ? "target" : "income")
+        : "expense";
       toast.success(
-        `Recurring ${type === "income" ? "income" : "expense"} scheduled successfully!${currency !== "INR" ? ` (Will be converted to ${formatCurrency(amountInINR)})` : ""
+        `Recurring ${typeLabel} scheduled successfully!${currency !== "INR" ? ` (Will be converted to ${formatCurrency(amountInINR)})` : ""
         }`
       );
       onOpenChange(false);
@@ -89,7 +94,7 @@ export const AddRecurringTransactionDialog = ({ open, onOpenChange }: AddRecurri
         <Tabs value={type} onValueChange={(v) => setType(v as "income" | "expense")}>
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="expense">Expense</TabsTrigger>
-            <TabsTrigger value="income">Income</TabsTrigger>
+            <TabsTrigger value="income">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</TabsTrigger>
           </TabsList>
 
           <form onSubmit={handleSubmit} className="space-y-4">

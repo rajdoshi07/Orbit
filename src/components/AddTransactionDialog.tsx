@@ -10,6 +10,7 @@ import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
 import { formatCurrency } from "@/lib/utils";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
 import { useAddTransaction, TransactionType } from "@/hooks/useTransactions";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 interface AddTransactionDialogProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface AddTransactionDialogProps {
 }
 
 export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialogProps) => {
+  const { currentBudgetBook } = useBudgetBook();
   const [type, setType] = useState<TransactionType>("expense");
   const [currency, setCurrency] = useState("INR");
   const [isConverting, setIsConverting] = useState(false);
@@ -69,7 +71,9 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
         transaction_date: transactionDate,
       });
 
-      const typeLabel = type === "income" ? "Income" : type === "expense" ? "Expense" : "Investment";
+      const typeLabel = type === "income"
+        ? (currentBudgetBook?.book_type === 'event' ? "Target" : "Income")
+        : type === "expense" ? "Expense" : "Investment";
       toast.success(
         `${typeLabel} added successfully!${currency !== "INR" ? ` (Converted to ${formatCurrency(amountInINR)})` : ""
         }`
@@ -90,10 +94,12 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
         </DialogHeader>
 
         <Tabs value={type} onValueChange={(v) => setType(v as TransactionType)}>
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsList className={`grid w-full ${currentBudgetBook?.book_type === 'event' ? 'grid-cols-2' : 'grid-cols-3'} mb-4`}>
             <TabsTrigger value="expense">Expense</TabsTrigger>
-            <TabsTrigger value="income">Income</TabsTrigger>
-            <TabsTrigger value="investment">Investment</TabsTrigger>
+            <TabsTrigger value="income">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</TabsTrigger>
+            {currentBudgetBook?.book_type !== 'event' && (
+              <TabsTrigger value="investment">Investment</TabsTrigger>
+            )}
           </TabsList>
 
           <form onSubmit={handleSubmit} className="space-y-4">

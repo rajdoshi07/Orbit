@@ -35,26 +35,34 @@ export const useBudgets = (month: number, year: number) => {
     queryKey: ['budgets', dbMonth, year, currentBudgetBook?.id],
     queryFn: async () => {
       if (!currentBudgetBook) return [];
-      
-      // First try to get budgets for the requested month
-      const { data, error } = await supabase
+
+      let query = supabase
         .from('category_budgets')
         .select(`
           *,
           categories(name, type)
         `)
-        .eq('budget_book_id', currentBudgetBook.id)
-        .eq('month', dbMonth)
-        .eq('year', year);
+        .eq('budget_book_id', currentBudgetBook.id);
+
+      if (currentBudgetBook.book_type === 'standard') {
+        query = query.eq('month', dbMonth).eq('year', year);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
-      
-      // If budgets exist for this month, return them
+
+      // If budgets exist, return them. For event books, this returns everything.
       if (data && data.length > 0) {
+        // For event books, ensuring we have unique categories might be needed if duplicates exist across months, 
+        // but let's return all and let the component decide or just use them as is.
         return data as CategoryBudget[];
       }
 
-      // No budgets for this month - try to rollover from previous month
+      // No budgets found. If event book, return empty.
+      if (currentBudgetBook.book_type === 'event') return [];
+
+      // Standard book: try to rollover from previous month
       const prev = getPreviousMonth(dbMonth, year);
       const { data: prevData, error: prevError } = await supabase
         .from('category_budgets')
@@ -71,7 +79,7 @@ export const useBudgets = (month: number, year: number) => {
       // If we have previous month budgets with auto_reinitialize, copy them
       if (prevData && prevData.length > 0) {
         const budgetsToRollover = prevData.filter(b => b.auto_reinitialize);
-        
+
         if (budgetsToRollover.length > 0) {
           const newBudgets = budgetsToRollover.map(b => ({
             category_id: b.category_id,

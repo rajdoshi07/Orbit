@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowUpRight, Pencil, Trash2, Save, X } from "lucide-react";
 import { Transaction, useUpdateTransaction, useDeleteTransaction } from "@/hooks/useTransactions";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -41,6 +42,7 @@ export const IncomeDetailDialog = ({
   totalIncome,
   incomeTransactions
 }: IncomeDetailDialogProps) => {
+  const { currentBudgetBook } = useBudgetBook();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -106,10 +108,10 @@ export const IncomeDetailDialog = ({
         <DialogContent className="w-[calc(100vw-24px)] max-w-lg max-h-[90vh] flex flex-col p-3 md:p-6 rounded-xl">
           <DialogHeader>
             <DialogTitle>
-              Income Details - {month} {year}
+              {currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'} Details - {month} {year}
             </DialogTitle>
             <p className="text-sm text-muted-foreground">
-              Total Income: ₹{totalIncome}
+              Total {currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}: {formatCurrency(totalIncome)}
             </p>
           </DialogHeader>
           <ScrollArea className="flex-1 min-h-0 h-[50vh]">

@@ -14,10 +14,11 @@ import { formatCurrency } from "@/lib/utils";
 interface CategoryBudgetTrackerProps {
   month: number;
   year: number;
-  budgetBookId: string
+  budgetBookId: string;
+  isEvent?: boolean;
 }
 
-export const CategoryBudgetTracker = ({ month, year, budgetBookId }: CategoryBudgetTrackerProps) => {
+export const CategoryBudgetTracker = ({ month, year, budgetBookId, isEvent = false }: CategoryBudgetTrackerProps) => {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const { budgets, isLoading: budgetsLoading } = useBudgets(month, year);
   const { subcategoryBudgets } = useSubcategoryBudgets(month, year);

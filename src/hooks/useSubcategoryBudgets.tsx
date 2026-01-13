@@ -32,25 +32,32 @@ export const useSubcategoryBudgets = (month: number, year: number) => {
     queryKey: ['subcategory-budgets', dbMonth, year, currentBudgetBook?.id],
     queryFn: async () => {
       if (!currentBudgetBook) return [];
-      
-      const { data, error } = await supabase
+
+      let query = supabase
         .from('subcategory_budgets')
         .select(`
           *,
           subcategories(name, category_id)
         `)
-        .eq('budget_book_id', currentBudgetBook.id)
-        .eq('month', dbMonth)
-        .eq('year', year);
+        .eq('budget_book_id', currentBudgetBook.id);
+
+      if (currentBudgetBook.book_type === 'standard') {
+        query = query.eq('month', dbMonth).eq('year', year);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
-      
-      // If budgets exist for this month, return them
+
+      // If budgets exist, return them
       if (data && data.length > 0) {
         return data as SubcategoryBudget[];
       }
 
-      // No budgets for this month - try to rollover from previous month
+      // No budgets and it's an event book? Return empty.
+      if (currentBudgetBook.book_type === 'event') return [];
+
+      // No budgets for this month (standard) - try to rollover from previous month
       const prev = getPreviousMonth(dbMonth, year);
       const { data: prevData, error: prevError } = await supabase
         .from('subcategory_budgets')
