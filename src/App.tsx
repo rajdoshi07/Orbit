@@ -16,6 +16,7 @@ import NotFound from "./pages/NotFound";
 import { BackButtonHandler } from "./components/BackButtonHandler";
 import PageLoader from "./components/PageLoader";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { AppUrlListener } from "./components/AppUrlListener";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <AppUrlListener />
               <BackButtonHandler />
               <Routes>
                 <Route path="/" element={<Auth />} />

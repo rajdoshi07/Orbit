@@ -36,7 +36,7 @@ export const InviteMemberDialog = ({ open, onOpenChange }: InviteMemberDialogPro
           const origin = window.location.origin;
           const token = data.token;
           const appLink = `orbit://accept-invite?token=${token}`;
-          const fallbackLink = "https://github.com/rajdoshi/fam-budget-sync/releases";
+          const fallbackLink = "https://github.com/rajdoshi07/Orbit/releases";
 
           setInviteLinks({ appLink, fallbackLink });
           setEmail("");

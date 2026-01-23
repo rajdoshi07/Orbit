@@ -65,7 +65,8 @@ export const useBudgetBooks = () => {
       const appLink = `orbit://accept-invite?token=${data.token}`;
 
       // 2. Fallback Link (Web/Download) - For users without the app
-      const fallbackLink = "https://github.com/rajdoshi/fam-budget-sync/releases";
+      // 2. Fallback Link (Web/Download) - For users without the app
+      const fallbackLink = "https://github.com/rajdoshi07/Orbit/releases";
 
       console.log("------------------------------------------------");
       console.log("🔗 INVITE LINKS GENERATED");
