@@ -2,7 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, TrendingUp, TrendingDown, Wallet, Users, FolderTree, BarChart3, Calendar, Repeat, PiggyBank } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { toast } from "sonner";
 import { AddTransactionDialog } from "@/components/AddTransactionDialog";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
@@ -148,7 +149,6 @@ const Dashboard = () => {
     };
   }, [transactions]);
 
-  // Calculate year to date stats
   const ytdStats = useMemo(() => {
     return {
       totalIncome: stats.totalIncome,
@@ -157,6 +157,26 @@ const Dashboard = () => {
       balance: stats.balance,
     };
   }, [stats]);
+
+  // Handle transaction deep linking from chat
+  useEffect(() => {
+    const handleOpenTransaction = (e: any) => {
+      const { id } = e.detail;
+      const transaction = transactions.find(t => t.id === id);
+
+      if (transaction) {
+        if (transaction.type === 'income') setIsIncomeDetailOpen(true);
+        else if (transaction.type === 'expense') setIsExpenseDetailOpen(true);
+        else if (transaction.type === 'investment') setIsInvestmentDetailOpen(true);
+      } else {
+        // If not in current list (different month?), we could fetch it, but for now just toast
+        toast.error("Transaction not found in current view. Try switching months.");
+      }
+    };
+
+    window.addEventListener('orbit:open-transaction', handleOpenTransaction);
+    return () => window.removeEventListener('orbit:open-transaction', handleOpenTransaction);
+  }, [transactions]);
 
 
 

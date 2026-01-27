@@ -88,16 +88,30 @@ export const attachmentService = {
      * Gets a signed URL for an attachment
      */
     async getSignedUrl(path: string): Promise<string | null> {
-        const { data, error } = await supabase.storage
+        // If it's a transaction attachment, we use public URL now for performance
+        const { data } = supabase.storage
             .from('transaction_attachments')
-            .createSignedUrl(path, 3600); // 1 hour expiry
+            .getPublicUrl(path);
 
-        if (error) {
-            console.error("Signed URL error:", error);
-            return null;
-        }
+        return data.publicUrl;
+    },
 
-        return data.signedUrl;
+    /**
+     * Gets a public URL for an attachment in a specific bucket
+     */
+    getPublicUrlForBucket(bucketId: string, path: string): string {
+        const { data } = supabase.storage
+            .from(bucketId)
+            .getPublicUrl(path);
+
+        return data.publicUrl;
+    },
+
+    /**
+     * Gets a public URL for an attachment (defaults to transaction_attachments)
+     */
+    getPublicUrl(path: string): string {
+        return this.getPublicUrlForBucket('transaction_attachments', path);
     },
 
     /**

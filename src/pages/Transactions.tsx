@@ -1,18 +1,16 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { ArrowLeft, ArrowDownRight, ArrowUpRight, Edit, Trash2, Save, X, Search, Paperclip, Camera, FileIcon, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useTransactions, useUpdateTransaction, useDeleteTransaction } from '@/hooks/useTransactions';
+import { ArrowLeft, X, Search, Calendar, Download, Paperclip, FileIcon } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Transaction, useTransactions, useDeleteTransaction } from '@/hooks/useTransactions';
 import { useBudgetBook } from '@/contexts/BudgetBookContext';
 import { useCategories, useSubcategories } from '@/hooks/useCategories';
 import { toast } from 'sonner';
 import { attachmentService } from '@/lib/attachmentService';
-import { useRef } from 'react';
 import {
   Select,
   SelectContent,
@@ -20,12 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,9 +28,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { formatCurrency } from '@/lib/utils';
-import PageLoader from '@/components/PageLoader';
-
+import { EditTransactionDialog } from '@/components/EditTransactionDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import OrbitLogo from '@/components/OrbitLogo';
+import { TransactionItem } from '@/components/TransactionItem';
+import { AttachmentPreview } from '@/components/AttachmentPreview';
 
 const Transactions = () => {
   const navigate = useNavigate();
@@ -53,18 +47,16 @@ const Transactions = () => {
   const [filterSubCategory, setFilterSubCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editAmount, setEditAmount] = useState("");
-  const [editDescription, setEditDescription] = useState("");
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const [attachment, setAttachment] = useState<{ blob: Blob; fileName: string; previewUrl: string } | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [existingAttachmentUrl, setExistingAttachmentUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
+  const [searchParams] = useSearchParams();
+  const highlightId = searchParams.get('highlight');
 
   const months = [
     { value: '0', label: 'January' },
@@ -90,6 +82,36 @@ const Transactions = () => {
     parseInt(selectedMonth),
     parseInt(selectedYear)
   );
+
+  // Fetch highlighted transaction if it exists but might be in a different month
+  const { data: highlightedTransaction } = useQuery({
+    queryKey: ['transaction', highlightId],
+    queryFn: async () => {
+      if (!highlightId) return null;
+      const { data, error } = await supabase
+        .from('transactions' as any)
+        .select('*, categories(*), subcategories(*), profiles(*)')
+        .eq('id', highlightId)
+        .single();
+      if (error) throw error;
+      return data as any as Transaction;
+    },
+    enabled: !!highlightId,
+  });
+
+  // Auto-switch month/year if highlighted transaction is in a different period
+  useEffect(() => {
+    if (highlightedTransaction) {
+      const date = new Date(highlightedTransaction.transaction_date);
+      const m = date.getMonth().toString();
+      const y = date.getFullYear().toString();
+
+      if (m !== selectedMonth || y !== selectedYear) {
+        setSelectedMonth(m);
+        setSelectedYear(y);
+      }
+    }
+  }, [highlightedTransaction, selectedMonth, selectedYear]);
 
   const { data: categories = [] } = useCategories();
   const { data: subcategories = [] } = useSubcategories(filterCategory !== "all" ? filterCategory : undefined);
@@ -144,85 +166,20 @@ const Transactions = () => {
     return new Date(b).getTime() - new Date(a).getTime();
   });
 
-  const handleEdit = (transaction: typeof transactions[0]) => {
-    setEditingId(transaction.id);
-    setEditAmount(transaction.amount.toString());
-    setEditDescription(transaction.description || "");
-    setExistingAttachmentUrl(transaction.attachment_url);
-    setAttachment(null);
+  const handleEditInitiate = (transaction: Transaction) => {
+    setEditingTransaction(transaction);
+    setIsEditDialogOpen(true);
   };
 
-  const handleTakePhoto = async () => {
-    const result = await attachmentService.takePhoto();
-    if (result) {
-      if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
-      const previewUrl = URL.createObjectURL(result.blob);
-      setAttachment({ ...result, previewUrl });
-    }
+  const handlePreview = (path: string) => {
+    setPreviewPath(path);
+    const url = attachmentService.getPublicUrl(path);
+    setPreviewUrl(url);
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("File size exceeds 5MB limit");
-        return;
-      }
-      if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
-      const previewUrl = URL.createObjectURL(file);
-      setAttachment({ blob: file, fileName: file.name, previewUrl });
-    }
-  };
-
-  const removeNewAttachment = () => {
-    if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
-    setAttachment(null);
-  };
-
-  const removeExistingAttachment = () => {
-    setExistingAttachmentUrl(null);
-  };
-
-  const handleSave = async (id: string) => {
-    const amount = parseFloat(editAmount);
-    if (isNaN(amount) || amount <= 0) {
-      toast.error("Please enter a valid amount");
-      return;
-    }
-
-    let attachment_url = existingAttachmentUrl;
-
-    if (attachment && currentBudgetBook) {
-      setIsUploading(true);
-      const result = await attachmentService.uploadFile(
-        attachment.blob,
-        currentBudgetBook.id,
-        attachment.fileName
-      );
-      if (result) {
-        attachment_url = result.path;
-      }
-      setIsUploading(false);
-    }
-
-    updateMutation.mutate(
-      {
-        id,
-        amount,
-        description: editDescription,
-        attachment_url,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Transaction updated successfully!");
-          setEditingId(null);
-          setAttachment(null);
-        },
-        onError: () => {
-          toast.error("Failed to update transaction");
-        },
-      }
-    );
+  const closePreview = () => {
+    setPreviewPath(null);
+    setPreviewUrl(null);
   };
 
   const handleDelete = async () => {
@@ -240,93 +197,107 @@ const Transactions = () => {
     });
   };
 
-  const handleCancel = () => {
-    setEditingId(null);
-    setEditAmount("");
-    setEditDescription("");
-  };
+  // Handle auto-scroll to highlighted transaction
+  useEffect(() => {
+    if (highlightId && transactions.length > 0) {
+      const element = document.getElementById(`transaction-${highlightId}`);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'bg-primary/5');
+        setTimeout(() => {
+          element.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'bg-primary/5');
+        }, 3000);
+      }
+    }
+  }, [highlightId, transactions]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
+    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-24 md:pb-8">
       <div className="animate-fade-in-up">
         <DashboardHeader />
 
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 py-4 md:py-8">
           <Button
             variant="ghost"
             onClick={() => navigate('/dashboard')}
-            className="mb-4 gap-2"
+            className="mb-6 gap-2 hover:bg-primary/5 rounded-2xl transition-all"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Dashboard
           </Button>
 
-          <h1 className="text-3xl font-bold mb-6">All Transactions</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mb-8 tracking-tight">All Transactions</h1>
 
-          <div className="relative mb-6">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
+          <div className="relative mb-8 group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <input
+              type="text"
               placeholder="Search transactions..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-10"
+              className="w-full pl-12 pr-12 h-14 bg-card/50 border border-border/40 rounded-3xl text-lg focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2"
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted transition-colors"
               >
-                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                <X className="h-5 w-5 text-muted-foreground" />
               </button>
             )}
           </div>
 
-          {/* Month/Year Filter - Hidden for event-based books */}
+          {/* Month/Year Filter */}
           {currentBudgetBook?.book_type === 'standard' && (
-            <div className="flex gap-3 mb-6">
-              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Select month" />
-                </SelectTrigger>
-                <SelectContent>
-                  {months.map((month) => (
-                    <SelectItem key={month.value} value={month.value}>
-                      {month.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue placeholder="Select year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {years.map((year) => (
-                    <SelectItem key={year.value} value={year.value}>
-                      {year.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="flex flex-col md:flex-row gap-4 mb-8">
+              <div className="flex items-center gap-3 flex-1 w-full">
+                <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                <div className="flex gap-3 flex-1 w-full">
+                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger className="flex-1 h-12 bg-card/50 border-border/40 rounded-2xl">
+                      <SelectValue placeholder="Select month" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl border-border/40">
+                      {months.map((month) => (
+                        <SelectItem key={month.value} value={month.value} className="rounded-xl m-1">
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={selectedYear} onValueChange={setSelectedYear}>
+                    <SelectTrigger className="flex-1 h-12 bg-card/50 border-border/40 rounded-2xl">
+                      <SelectValue placeholder="Select year" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl border-border/40">
+                      {years.map((year) => (
+                        <SelectItem key={year.value} value={year.value} className="rounded-xl m-1">
+                          {year.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </div>
           )}
 
           {/* Filters */}
-          <div className="flex flex-col md:flex-row gap-3 mb-6">
+          <div className="flex flex-col md:flex-row gap-4 mb-10">
             <Select value={filterType} onValueChange={(val) => {
               setFilterType(val);
               setFilterCategory("all");
               setFilterSubCategory("all");
             }}>
-              <SelectTrigger className="w-full md:w-[150px]">
+              <SelectTrigger className="w-full md:w-[150px] h-12 bg-card/50 border-border/40 rounded-2xl">
                 <SelectValue placeholder="All Types" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="income">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</SelectItem>
-                <SelectItem value="expense">Expense</SelectItem>
+              <SelectContent className="rounded-2xl border-border/40">
+                <SelectItem value="all" className="rounded-xl m-1">All Types</SelectItem>
+                <SelectItem value="income" className="rounded-xl m-1">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</SelectItem>
+                <SelectItem value="expense" className="rounded-xl m-1">Expense</SelectItem>
                 {currentBudgetBook?.book_type !== 'event' && (
-                  <SelectItem value="investment">Investment</SelectItem>
+                  <SelectItem value="investment" className="rounded-xl m-1">Investment</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -335,15 +306,15 @@ const Transactions = () => {
               setFilterCategory(val);
               setFilterSubCategory("all");
             }}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger className="w-full md:w-[200px] h-12 bg-card/50 border-border/40 rounded-2xl">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
+              <SelectContent className="rounded-2xl border-border/40">
+                <SelectItem value="all" className="rounded-xl m-1">All Categories</SelectItem>
                 {categories
                   .filter(c => filterType === "all" || c.type === filterType)
                   .map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
+                    <SelectItem key={category.id} value={category.id} className="rounded-xl m-1">
                       {category.name}
                     </SelectItem>
                   ))}
@@ -355,13 +326,13 @@ const Transactions = () => {
               onValueChange={setFilterSubCategory}
               disabled={filterCategory === "all"}
             >
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger className="w-full md:w-[200px] h-12 bg-card/50 border-border/40 rounded-2xl">
                 <SelectValue placeholder="All Subcategories" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Subcategories</SelectItem>
+              <SelectContent className="rounded-2xl border-border/40">
+                <SelectItem value="all" className="rounded-xl m-1">All Subcategories</SelectItem>
                 {subcategories.map((sub) => (
-                  <SelectItem key={sub.id} value={sub.id}>
+                  <SelectItem key={sub.id} value={sub.id} className="rounded-xl m-1">
                     {sub.name}
                   </SelectItem>
                 ))}
@@ -370,13 +341,13 @@ const Transactions = () => {
 
             {(filterType !== "all" || filterCategory !== "all" || filterSubCategory !== "all") && (
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={() => {
                   setFilterType("all");
                   setFilterCategory("all");
                   setFilterSubCategory("all");
                 }}
-                className="w-full md:w-auto"
+                className="w-full md:w-auto h-12 px-6 rounded-2xl hover:bg-destructive/10 hover:text-destructive border-destructive/20 transition-all font-bold uppercase tracking-widest text-[10px]"
               >
                 <X className="h-4 w-4 mr-2" />
                 Clear Filters
@@ -386,238 +357,29 @@ const Transactions = () => {
 
           {/* Transactions List */}
           {isLoading ? (
-            <PageLoader fullScreen={false} />
+            <div className="flex flex-col items-center justify-center py-20 gap-4">
+              <OrbitLogo showText={false} size="lg" className="opacity-50" />
+              <p className="text-sm font-black uppercase tracking-widest opacity-60 animate-pulse">Loading Transaction History...</p>
+            </div>
           ) : sortedDates.length === 0 ? (
-            <Card className="p-8 text-center">
-              <p className="text-muted-foreground">No transactions found for this period.</p>
+            <Card className="p-12 text-center rounded-3xl border-dashed border-2 bg-muted/10">
+              <p className="text-muted-foreground font-medium">No transactions match your current filters.</p>
             </Card>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-10">
               {sortedDates.map((date) => (
                 <div key={date}>
-                  <h3 className="text-sm font-semibold text-muted-foreground mb-3">{date}</h3>
-                  <div className="space-y-2">
+                  <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 mb-4 px-1">{date}</h3>
+                  <div className="space-y-3">
                     {groupedTransactions[date].map((transaction) => (
-                      <Card
+                      <TransactionItem
                         key={transaction.id}
-                        className="p-4 hover:bg-accent/5 transition-colors"
-                      >
-                        <div className="flex items-start gap-4">
-                          <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${transaction.type === 'income'
-                              ? 'bg-success/10'
-                              : 'bg-warning/10'
-                              }`}
-                          >
-                            {transaction.type === 'income' ? (
-                              <ArrowUpRight className="h-5 w-5 text-success" />
-                            ) : (
-                              <ArrowDownRight className="h-5 w-5 text-warning" />
-                            )}
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            {editingId === transaction.id ? (
-                              <div className="space-y-3">
-                                <Input
-                                  type="number"
-                                  value={editAmount}
-                                  onChange={(e) => setEditAmount(e.target.value)}
-                                  placeholder="Amount"
-                                  className="w-full"
-                                />
-                                <Input
-                                  value={editDescription}
-                                  onChange={(e) => setEditDescription(e.target.value)}
-                                  placeholder="Description"
-                                  className="w-full"
-                                />
-                                <div className="space-y-2">
-                                  <div className="flex items-center gap-2">
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          size="sm"
-                                          className="gap-1 h-8 text-xs"
-                                          disabled={isUploading}
-                                        >
-                                          <Paperclip className="h-3 w-3" />
-                                          {attachment || existingAttachmentUrl ? "Change" : "Attach"}
-                                        </Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent align="start">
-                                        <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-                                          <FileIcon className="h-4 w-4 mr-2" />
-                                          Choose File
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem onClick={handleTakePhoto}>
-                                          <Camera className="h-4 w-4 mr-2" />
-                                          Take Photo
-                                        </DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
-
-                                    <input
-                                      type="file"
-                                      ref={fileInputRef}
-                                      className="hidden"
-                                      onChange={handleFileSelect}
-                                      accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
-                                    />
-                                    {isUploading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
-                                  </div>
-
-                                  {(attachment || existingAttachmentUrl) && (
-                                    <div className="mt-1 relative group p-2 border rounded-md flex items-center gap-2 bg-muted/30">
-                                      {attachment ? (
-                                        <>
-                                          {attachment.blob.type.startsWith('image/') ? (
-                                            <div className="h-8 w-8 rounded border overflow-hidden flex-shrink-0">
-                                              <img src={attachment.previewUrl} alt="preview" className="h-full w-full object-cover" />
-                                            </div>
-                                          ) : (
-                                            <div className="h-8 w-8 rounded border flex items-center justify-center bg-muted flex-shrink-0">
-                                              <FileIcon className="h-4 w-4 text-muted-foreground" />
-                                            </div>
-                                          )}
-                                          <div className="flex-1 min-w-0">
-                                            <p className="text-[10px] font-medium truncate">{attachment.fileName}</p>
-                                          </div>
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-5 w-5 rounded-full"
-                                            onClick={removeNewAttachment}
-                                          >
-                                            <X className="h-3 w-3" />
-                                          </Button>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <div className="h-8 w-8 rounded border flex items-center justify-center bg-muted flex-shrink-0">
-                                            <Paperclip className="h-4 w-4 text-primary" />
-                                          </div>
-                                          <div className="flex-1 min-w-0">
-                                            <p className="text-[10px] font-medium truncate">Existing Attachment</p>
-                                          </div>
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-5 w-5 rounded-full text-destructive"
-                                            onClick={removeExistingAttachment}
-                                          >
-                                            <Trash2 className="h-3 w-3" />
-                                          </Button>
-                                        </>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex gap-2">
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleSave(transaction.id)}
-                                    disabled={updateMutation.isPending}
-                                  >
-                                    <Save className="h-4 w-4 mr-1" />
-                                    Save
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={handleCancel}
-                                  >
-                                    <X className="h-4 w-4 mr-1" />
-                                    Cancel
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                <div className="flex items-center justify-between gap-2 mb-1">
-                                  <p className="font-semibold text-sm md:text-base truncate flex-1">
-                                    {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
-                                  </p>
-                                  <div className="flex items-center gap-2">
-                                    <div
-                                      className={`text-sm md:text-base font-bold flex-shrink-0 ${transaction.type === 'income'
-                                        ? 'text-success'
-                                        : 'text-warning'
-                                        }`}
-                                    >
-                                      {transaction.type === 'income' ? '+' : '-'}
-                                      {transaction.attachment_url && <Paperclip className="h-3.5 w-3.5 mr-1 inline opacity-50" />}
-                                      {formatCurrency(transaction.converted_amount || transaction.amount)}
-                                    </div>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() => handleEdit(transaction)}
-                                      className="h-8 w-8 p-0"
-                                    >
-                                      <Edit className="h-3.5 w-3.5" />
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() => setDeleteId(transaction.id)}
-                                      className="h-8 w-8 p-0"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </Button>
-                                  </div>
-                                </div>
-
-                                <div className="flex flex-col gap-1 text-[10px] md:text-xs text-muted-foreground">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {transaction.categories && (
-                                      <span className="bg-muted px-1.5 py-0.5 rounded-md text-foreground font-medium">
-                                        {transaction.categories.name}
-                                      </span>
-                                    )}
-                                    {transaction.subcategories && (
-                                      <span className="bg-secondary/20 px-1.5 py-0.5 rounded-md text-foreground font-medium">
-                                        {transaction.subcategories.name}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div className="flex items-center gap-1.5 font-medium">
-                                    {transaction.profiles && (
-                                      <>
-                                        <div className="flex items-center gap-1">
-                                          <Avatar className="h-3.5 w-3.5">
-                                            <AvatarFallback className="text-[8px]">
-                                              {transaction.profiles.full_name[0]}
-                                            </AvatarFallback>
-                                          </Avatar>
-                                          <span className="truncate">
-                                            {transaction.profiles.full_name.split(' ')[0]}
-                                          </span>
-                                        </div>
-                                        <span>•</span>
-                                      </>
-                                    )}
-                                    <span>
-                                      {new Date(transaction.transaction_date).toLocaleString('en-US', {
-                                        month: 'short',
-                                        day: 'numeric',
-                                        hour: 'numeric',
-                                        minute: 'numeric',
-                                        hour12: true
-                                      })}
-                                    </span>
-                                  </div>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </Card>
+                        transaction={transaction}
+                        onEdit={handleEditInitiate}
+                        onDelete={(id) => setDeleteId(id)}
+                        onPreview={handlePreview}
+                        highlightId={highlightId}
+                      />
                     ))}
                   </div>
                 </div>
@@ -625,22 +387,36 @@ const Transactions = () => {
             </div>
           )}
         </div>
-
-        <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Transaction?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the transaction.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
+
+      <EditTransactionDialog
+        transaction={editingTransaction}
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+      />
+
+      <AttachmentPreview
+        path={previewPath}
+        url={previewUrl}
+        onOpenChange={(open) => !open && closePreview()}
+      />
+
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent className="rounded-3xl p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-bold tracking-tight">Delete Transaction?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground font-medium">
+              This action cannot be undone. This will permanently delete the transaction records.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-6 gap-3">
+            <AlertDialogCancel className="rounded-xl h-12 px-6 font-bold tracking-tight m-0 bg-muted/50 border-none">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="rounded-xl h-12 px-6 font-bold tracking-tight m-0 bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-glow-destructive">
+              Delete Forever
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

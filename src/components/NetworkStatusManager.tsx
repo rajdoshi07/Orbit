@@ -17,12 +17,12 @@ export const NetworkStatusManager = ({ children }: { children: React.ReactNode }
         checkInitialStatus();
 
         // Listen for changes
-        const handler = Network.addListener('networkStatusChange', (status) => {
+        const listenerPromise = Network.addListener('networkStatusChange', (status) => {
             setIsOnline(status.connected);
         });
 
         return () => {
-            handler.remove();
+            listenerPromise.then(h => h.remove());
         };
     }, []);
 

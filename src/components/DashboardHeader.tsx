@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Zap, LogOut, Circle, Banknote } from "lucide-react";
+import { Zap, LogOut, Circle, Banknote, MessageSquare } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import OrbitLogo from './OrbitLogo';
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState } from "react";
 import { NotificationCenter } from "./NotificationCenter";
+import { ChatDialog } from "./ChatDialog";
 
 
 export const DashboardHeader = () => {
@@ -26,6 +27,7 @@ export const DashboardHeader = () => {
   const { signOut, user } = useAuth();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
@@ -59,6 +61,14 @@ export const DashboardHeader = () => {
 
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative rounded-full text-muted-foreground hover:text-primary transition-colors"
+              onClick={() => setChatOpen(true)}
+            >
+              <MessageSquare className="h-5 w-5" />
+            </Button>
             <BudgetBookSelector />
             <NotificationCenter />
             <DropdownMenu>
@@ -99,6 +109,16 @@ export const DashboardHeader = () => {
 
       <CreateBudgetBookDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
       <InviteMemberDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
-    </header >
+      <ChatDialog
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        onTransactionClick={(id) => {
+          setChatOpen(false);
+          navigate(`/transactions?highlight=${id}`);
+        }}
+      />
+    </header>
   );
 };
+
+export default DashboardHeader;

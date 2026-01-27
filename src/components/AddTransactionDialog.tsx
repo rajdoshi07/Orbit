@@ -4,17 +4,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { SUPPORTED_CURRENCIES, convertToINR } from "@/lib/currencyConverter";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, cn } from "@/lib/utils";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
 import { useAddTransaction, TransactionType } from "@/hooks/useTransactions";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
-import { Paperclip, Camera, X, FileIcon, Loader2 } from "lucide-react";
+import { Paperclip, Camera, X, FileIcon, Loader2, Plus } from "lucide-react";
 import { attachmentService } from "@/lib/attachmentService";
-import { useRef } from "react";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,10 +41,8 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
   const { data: subcategories = [] } = useSubcategories(selectedCategory);
   const addTransaction = useAddTransaction();
 
-  // Filter categories by type
   const filteredCategories = categories.filter(cat => cat.type === type);
 
-  // Reset selections when type changes
   useEffect(() => {
     setSelectedCategory("");
     setSelectedSubcategory("");
@@ -92,14 +88,11 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
     try {
       const formData = new FormData(e.target as HTMLFormElement);
       const amount = parseFloat(formData.get("amount") as string);
-      const date = formData.get("date") as string;
-      const time = formData.get("time") as string;
+      const dateValue = formData.get("date") as string;
+      const timeValue = formData.get("time") as string;
 
-      // Convert to INR if needed
       const amountInINR = currency !== "INR" ? await convertToINR(amount, currency) : amount;
-
-      // Combine date and time
-      const transactionDate = new Date(`${date}T${time}`).toISOString();
+      const transactionDate = new Date(`${dateValue}T${timeValue}`).toISOString();
 
       let attachment_url = undefined;
 
@@ -132,10 +125,13 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
         ? (currentBudgetBook?.book_type === 'event' ? "Target" : "Income")
         : type === "expense" ? "Expense" : "Investment";
       toast.success(
-        `${typeLabel} added successfully!${currency !== "INR" ? ` (Converted to ${formatCurrency(amountInINR)})` : ""
-        }`
+        `${typeLabel} added successfully!${currency !== "INR" ? ` (Converted to ${formatCurrency(amountInINR)})` : ""}`
       );
       onOpenChange(false);
+      // Reset form
+      setType("expense");
+      setCurrency("INR");
+      setAttachment(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to add transaction");
     } finally {
@@ -145,30 +141,53 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add Transaction</DialogTitle>
+      <DialogContent className="sm:max-w-md w-[calc(100vw-24px)] rounded-[2.5rem] p-6 shadow-2xl bg-background/95 backdrop-blur-xl border-border/40">
+        <DialogHeader className="mb-4">
+          <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-3">
+            <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-soft">
+              <Plus className="h-6 w-6" />
+            </div>
+            Add Transaction
+          </DialogTitle>
         </DialogHeader>
 
-        <Tabs value={type} onValueChange={(v) => setType(v as TransactionType)}>
-          <TabsList className={`grid w-full ${currentBudgetBook?.book_type === 'event' ? 'grid-cols-2' : 'grid-cols-3'} mb-4`}>
-            <TabsTrigger value="expense">Expense</TabsTrigger>
-            <TabsTrigger value="income">{currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}</TabsTrigger>
+        <Tabs value={type} onValueChange={(v) => setType(v as TransactionType)} className="w-full">
+          <TabsList className={cn(
+            "grid w-full p-1 h-14 bg-muted/20 border border-border/40 rounded-3xl mb-6",
+            currentBudgetBook?.book_type === 'event' ? 'grid-cols-2' : 'grid-cols-3'
+          )}>
+            <TabsTrigger
+              value="expense"
+              className="rounded-2xl font-black uppercase tracking-widest text-[10px] data-[state=active]:bg-background data-[state=active]:shadow-soft data-[state=active]:text-primary transition-all h-full"
+            >
+              Expense
+            </TabsTrigger>
+            <TabsTrigger
+              value="income"
+              className="rounded-2xl font-black uppercase tracking-widest text-[10px] data-[state=active]:bg-background data-[state=active]:shadow-soft data-[state=active]:text-primary transition-all h-full"
+            >
+              {currentBudgetBook?.book_type === 'event' ? 'Target' : 'Income'}
+            </TabsTrigger>
             {currentBudgetBook?.book_type !== 'event' && (
-              <TabsTrigger value="investment">Investment</TabsTrigger>
+              <TabsTrigger
+                value="investment"
+                className="rounded-2xl font-black uppercase tracking-widest text-[10px] data-[state=active]:bg-background data-[state=active]:shadow-soft data-[state=active]:text-primary transition-all h-full"
+              >
+                Investment
+              </TabsTrigger>
             )}
           </TabsList>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="currency">Currency</Label>
+              <Label htmlFor="currency" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Currency</Label>
               <Select value={currency} onValueChange={setCurrency}>
-                <SelectTrigger>
+                <SelectTrigger className="h-12 bg-muted/20 border-border/40 rounded-2xl">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-2xl border-border/40">
                   {SUPPORTED_CURRENCIES.map((curr) => (
-                    <SelectItem key={curr.code} value={curr.code}>
+                    <SelectItem key={curr.code} value={curr.code} className="rounded-xl m-1">
                       {curr.symbol} {curr.name} ({curr.code})
                     </SelectItem>
                   ))}
@@ -177,7 +196,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="amount">Amount</Label>
+              <Label htmlFor="amount" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Amount</Label>
               <div className="flex gap-2">
                 <Input
                   id="amount"
@@ -186,16 +205,16 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   placeholder="0.00"
                   step="0.01"
                   required
-                  className="flex-1"
+                  className="h-12 text-lg font-black bg-muted/20 border-border/40 focus:border-primary/50 transition-all rounded-2xl flex-1"
                 />
-                <div className="flex items-center px-3 bg-muted rounded-md text-sm font-medium">
+                <div className="flex items-center px-4 bg-primary/10 text-primary rounded-2xl text-base font-black border border-primary/20 shadow-soft">
                   {SUPPORTED_CURRENCIES.find((c) => c.code === currency)?.symbol}
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="category" className="flex items-center gap-1">
+              <Label htmlFor="category" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">
                 Category <span className="text-destructive">*</span>
               </Label>
               <Select
@@ -204,37 +223,39 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                 value={selectedCategory}
                 onValueChange={(value) => {
                   setSelectedCategory(value);
-                  setSelectedSubcategory(""); // Reset subcategory when category changes
+                  setSelectedSubcategory("");
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-12 bg-muted/20 border-border/40 rounded-2xl text-left">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-2xl border-border/40">
                   {filteredCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.icon} {cat.name}
+                    <SelectItem key={cat.id} value={cat.id} className="rounded-xl m-1">
+                      <span className="flex items-center gap-2">
+                        <span className="text-lg">{cat.icon}</span>
+                        <span>{cat.name}</span>
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* Subcategory - shown only if category has subcategories */}
             {selectedCategory && subcategories.length > 0 && (
               <div className="space-y-2">
-                <Label htmlFor="subcategory">Subcategory (Optional)</Label>
+                <Label htmlFor="subcategory" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Subcategory (Optional)</Label>
                 <Select
                   name="subcategory"
                   value={selectedSubcategory}
                   onValueChange={setSelectedSubcategory}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-12 bg-muted/20 border-border/40 rounded-2xl">
                     <SelectValue placeholder="Select subcategory" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="rounded-2xl border-border/40">
                     {subcategories.map((sub) => (
-                      <SelectItem key={sub.id} value={sub.id}>
+                      <SelectItem key={sub.id} value={sub.id} className="rounded-xl m-1">
                         {sub.name}
                       </SelectItem>
                     ))}
@@ -244,37 +265,37 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Description</Label>
               <Input
                 id="description"
                 name="description"
                 placeholder="What was this for?"
-              //required
+                className="h-12 bg-muted/20 border-border/40 rounded-2xl"
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Attachment (Optional)</Label>
+              <Label className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Attachment (Optional)</Label>
               <div className="flex items-center gap-2">
-                <DropdownMenu>
+                <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="gap-2"
+                      className="h-11 px-5 gap-2 border-dashed border-2 hover:border-primary/40 hover:bg-primary/5 transition-all rounded-2xl font-black uppercase tracking-widest text-[9px]"
                       disabled={isUploading || !!attachment}
                     >
                       <Paperclip className="h-4 w-4" />
-                      {attachment ? "Change" : "Attach"}
+                      {attachment ? "Change Media" : "Add Media"}
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                  <DropdownMenuContent align="start" className="rounded-2xl border-border/40 p-1">
+                    <DropdownMenuItem className="rounded-xl cursor-pointer py-2.5" onClick={() => fileInputRef.current?.click()}>
                       <FileIcon className="h-4 w-4 mr-2" />
                       Choose File
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleTakePhoto}>
+                    <DropdownMenuItem className="rounded-xl cursor-pointer py-2.5" onClick={handleTakePhoto}>
                       <Camera className="h-4 w-4 mr-2" />
                       Take Photo
                     </DropdownMenuItem>
@@ -289,63 +310,72 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
                 />
 
-                {isUploading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                {isUploading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
               </div>
 
               {attachment && (
-                <div className="mt-2 relative group p-2 border rounded-md flex items-center gap-3 bg-muted/30">
+                <div className="mt-3 relative group p-3 border border-border/40 rounded-[1.5rem] flex items-center gap-3 bg-muted/10 animate-in zoom-in-95 transition-all shadow-soft">
                   {attachment.blob.type.startsWith('image/') ? (
-                    <div className="h-10 w-10 rounded border overflow-hidden flex-shrink-0">
+                    <div className="h-12 w-12 rounded-xl border border-border/40 overflow-hidden flex-shrink-0 shadow-soft">
                       <img src={attachment.previewUrl} alt="preview" className="h-full w-full object-cover" />
                     </div>
                   ) : (
-                    <div className="h-10 w-10 rounded border flex items-center justify-center bg-muted flex-shrink-0">
-                      <FileIcon className="h-5 w-5 text-muted-foreground" />
+                    <div className="h-12 w-12 rounded-xl border border-border/40 flex items-center justify-center bg-muted flex-shrink-0">
+                      <FileIcon className="h-6 w-6 text-muted-foreground" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium truncate">{attachment.fileName}</p>
-                    <p className="text-[10px] text-muted-foreground">{(attachment.blob.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <p className="text-[11px] font-black uppercase tracking-tight truncate opacity-80">{attachment.fileName}</p>
+                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-[0.2em] leading-none mt-1">{(attachment.blob.size / 1024 / 1024).toFixed(2)} MB</p>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 rounded-full"
+                    className="h-8 w-8 rounded-full hover:bg-destructive hover:text-white transition-colors"
                     onClick={removeAttachment}
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-4 w-4" />
                   </Button>
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 pt-1">
               <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
+                <Label htmlFor="date" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Date</Label>
                 <Input
                   id="date"
                   name="date"
                   type="date"
                   required
                   defaultValue={new Date().toLocaleDateString('en-CA')}
+                  className="h-12 bg-muted/20 border-border/40 rounded-2xl font-black text-xs"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="time">Time</Label>
+                <Label htmlFor="time" className="text-xs font-black uppercase tracking-widest opacity-60 ml-1">Time</Label>
                 <Input
                   id="time"
                   name="time"
                   type="time"
                   required
                   defaultValue={new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  className="h-12 bg-muted/20 border-border/40 rounded-2xl font-black text-xs"
                 />
               </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={isConverting}>
-              {isConverting ? "Converting..." : `Add ${type === "income" ? "Income" : type === "expense" ? "Expense" : "Investment"}`}
+            <Button type="submit" className="w-full h-14 text-base font-black uppercase tracking-[0.2em] rounded-[1.5rem] shadow-glow transition-all active:scale-[0.98] mt-4" disabled={isConverting}>
+              {isConverting ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Syncing...
+                </span>
+              ) : (
+                <>Add {type === "income" ? (currentBudgetBook?.book_type === 'event' ? "Target" : "Income") : type === "expense" ? "Expense" : "Investment"}</>
+              )}
             </Button>
           </form>
         </Tabs>

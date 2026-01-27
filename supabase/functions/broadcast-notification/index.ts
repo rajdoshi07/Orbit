@@ -78,17 +78,70 @@ Deno.serve(async (req) => {
         const supabase = createClient(supabaseUrl, supabaseServiceKey);
         const payload = await req.json();
 
-        console.log("Processing notification payload:", JSON.stringify(payload));
-
-        // Payload from Supabase Webhook (INSERT or UPDATE on transactions)
+        // Payload from Supabase Webhook (INSERT or UPDATE on transactions or chat_messages)
         const { record, type, table } = payload;
 
-        if (table !== 'transactions' || (type !== 'INSERT' && type !== 'UPDATE' && type !== 'DELETE')) {
-            return new Response(JSON.stringify({ message: "Only INSERT/UPDATE/DELETE on transactions is supported" }), { headers: corsHeaders });
+        if (table !== 'transactions' && table !== 'chat_messages') {
+            return new Response(JSON.stringify({ message: `Table ${table} is not supported` }), { headers: corsHeaders });
+        }
+
+        if (type !== 'INSERT' && type !== 'UPDATE' && type !== 'DELETE') {
+            return new Response(JSON.stringify({ message: "Only INSERT/UPDATE/DELETE are supported" }), { headers: corsHeaders });
         }
 
         const recordData = type === 'DELETE' ? payload.old_record : payload.record;
-        const { budget_book_id, user_id, amount, currency, description, type: transType, category_id, transaction_date } = recordData;
+        const { budget_book_id, user_id } = recordData;
+
+        let title = '';
+        let body = '';
+        let data = { budget_book_id };
+
+        if (table === 'transactions') {
+            const { amount, currency, description, type: transType, category_id, transaction_date } = recordData;
+
+            // Get sender and category info
+            const [{ data: sender }, { data: category }] = await Promise.all([
+                supabase.from('profiles').select('full_name').eq('id', user_id).single(),
+                category_id
+                    ? supabase.from('categories').select('name').eq('id', category_id).single()
+                    : Promise.resolve({ data: null })
+            ]);
+
+            const senderName = sender?.full_name || 'Family member';
+            const categoryName = category?.name || 'Uncategorized';
+
+            // Format time (HH:MM AM/PM)
+            const timeStr = transaction_date
+                ? new Date(transaction_date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+                : '';
+
+            let action = '';
+            if (type === 'DELETE') {
+                action = 'deleted';
+                title = `Transaction Deleted in Orbit`;
+            } else {
+                action = type === 'INSERT' ? 'added' : 'updated';
+                title = `${type === 'INSERT' ? 'New' : 'Updated'} ${transType} in Orbit`;
+            }
+
+            body = `${senderName} ${action} "${description || 'No description'}" in ${categoryName} for ${currency} ${amount}${timeStr ? ` at ${timeStr}` : ''}`;
+            data = { ...data, transaction_id: recordData.id } as any;
+        } else if (table === 'chat_messages') {
+            // Chat message notification
+            const { content } = recordData;
+
+            // Get sender name
+            const { data: sender } = await supabase
+                .from('profiles')
+                .select('full_name')
+                .eq('id', user_id)
+                .single();
+
+            const senderName = sender?.full_name || 'Family member';
+            title = `New message from ${senderName}`;
+            body = content && content.length > 100 ? `${content.substring(0, 97)}...` : content || 'Shared an attachment';
+            data = { ...data, message_id: recordData.id } as any;
+        }
 
         // 1. Get other members of this budget book
         const { data: members, error: membersError } = await supabase
@@ -117,34 +170,6 @@ Deno.serve(async (req) => {
             return new Response(JSON.stringify({ message: "No active FCM tokens found for other members" }), { headers: corsHeaders });
         }
 
-        // 3. Get sender, category info and format time
-        const [{ data: sender }, { data: category }] = await Promise.all([
-            supabase.from('profiles').select('full_name').eq('id', user_id).single(),
-            category_id
-                ? supabase.from('categories').select('name').eq('id', category_id).single()
-                : Promise.resolve({ data: null })
-        ]);
-
-        const senderName = sender?.full_name || 'Family member';
-        const categoryName = category?.name || 'Uncategorized';
-
-        // Format time (HH:MM AM/PM)
-        const timeStr = transaction_date
-            ? new Date(transaction_date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
-            : '';
-
-        let action = '';
-        let title = '';
-        if (type === 'DELETE') {
-            action = 'deleted';
-            title = `Transaction Deleted in Orbit`;
-        } else {
-            action = type === 'INSERT' ? 'added' : 'updated';
-            title = `${type === 'INSERT' ? 'New' : 'Updated'} ${transType} in Orbit`;
-        }
-
-        const body = `${senderName} ${action} "${description || 'No description'}" in ${categoryName} for ${currency} ${amount}${timeStr ? ` at ${timeStr}` : ''}`;
-
         // 4. Get FCM Access Token
         const accessToken = await getAccessToken(serviceAccount);
 
@@ -164,15 +189,12 @@ Deno.serve(async (req) => {
                             message: {
                                 token: token,
                                 notification: { title, body },
-                                data: {
-                                    budget_book_id: budget_book_id,
-                                    transaction_id: recordData.id
-                                },
+                                data,
                                 android: {
                                     priority: "high",
                                     notification: {
                                         sound: "default",
-                                        click_action: "OPEN_DASHBOARD"
+                                        click_action: table === 'chat_messages' ? "OPEN_CHAT" : "OPEN_DASHBOARD"
                                     }
                                 }
                             },
@@ -181,7 +203,7 @@ Deno.serve(async (req) => {
                 );
                 return await response.json();
             } catch (err) {
-                return { error: err.message };
+                return { error: (err as any).message };
             }
         }));
 
