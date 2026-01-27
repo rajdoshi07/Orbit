@@ -75,7 +75,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
         )}>
             <Avatar className="h-10 w-10 flex-shrink-0 shadow-soft border-2 border-background">
                 <AvatarImage src={message.profiles?.avatar_url || ''} />
-                <AvatarFallback className="bg-primary/10 text-primary font-black">
+                <AvatarFallback className="bg-primary/10 text-primary font-bold">
                     {message.profiles?.full_name[0]}
                 </AvatarFallback>
             </Avatar>
@@ -89,7 +89,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
                     "flex items-center gap-2 mb-1.5 px-2",
                     isMe ? "flex-row-reverse text-right" : "flex-row text-left"
                 )}>
-                    <span className="text-[11px] font-black tracking-tight text-foreground/70 uppercase">
+                    <span className="text-[11px] font-bold tracking-tight text-foreground/70 uppercase">
                         {isMe ? 'You' : message.profiles?.full_name}
                     </span>
                     <div className="h-1 w-1 rounded-full bg-muted-foreground/20" />
@@ -111,7 +111,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
                             <div className={cn(
                                 "mb-3 p-3 rounded-xl border-l-[3px] text-[11px] leading-relaxed bg-muted/40 border-muted-foreground/20 text-muted-foreground",
                             )}>
-                                <p className="font-black uppercase tracking-widest truncate mb-1 text-[9px] opacity-70">Replying to {message.parent_message.profiles?.full_name}</p>
+                                <p className="font-bold uppercase tracking-widest truncate mb-1 text-[9px] opacity-70">Replying to {message.parent_message.profiles?.full_name}</p>
                                 <p className="line-clamp-2 italic">{message.parent_message.content}</p>
                             </div>
                         )}
@@ -139,14 +139,14 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
                                                     t.type === 'expense' ? <ArrowDownRight className="h-5 w-5" /> : <PiggyBank className="h-5 w-5" />}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="font-black text-[11px] truncate uppercase tracking-tight text-foreground/80">
+                                                <p className="font-bold text-[11px] truncate uppercase tracking-tight text-foreground/80">
                                                     {t.description || t.subcategories?.name || 'Transaction'}
                                                 </p>
-                                                <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-wider opacity-60">
+                                                <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider opacity-60">
                                                     <span>{t.categories?.name}</span>
                                                     <span>•</span>
                                                     <span className={cn(
-                                                        "font-black",
+                                                        "font-bold",
                                                         t.type === 'income' ? 'text-success' :
                                                             t.type === 'expense' ? 'text-warning' : 'text-accent'
                                                     )}>
@@ -193,8 +193,8 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
                                                         <FileIcon className="h-5 w-5" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-[12px] font-black uppercase tracking-tight truncate text-foreground/80">{att.file_name}</p>
-                                                        <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-40">{att.file_type?.split('/')[1] || 'File'}</p>
+                                                        <p className="text-[12px] font-bold uppercase tracking-tight truncate text-foreground/80">{att.file_name}</p>
+                                                        <p className="text-[9px] font-bold uppercase tracking-widest opacity-40">{att.file_type?.split('/')[1] || 'File'}</p>
                                                     </div>
                                                 </div>
                                             )}
@@ -219,11 +219,11 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
 
                 {isMe && (
                     <div className="flex items-center gap-1.5 mt-2 px-2">
-                        <span className="text-[10px] text-muted-foreground font-black uppercase tracking-wider opacity-60">
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">
                             {formatDistanceToNow(new Date(message.created_at), { addSuffix: true })}
                         </span>
                         <div className="h-1 w-1 rounded-full bg-muted-foreground/30" />
-                        <span className="text-[10px] text-primary/60 font-black uppercase tracking-widest">Seen</span>
+                        <span className="text-[10px] text-primary/60 font-bold uppercase tracking-widest">Seen</span>
                     </div>
                 )}
             </div>

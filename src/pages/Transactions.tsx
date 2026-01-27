@@ -369,7 +369,7 @@ const Transactions = () => {
             <div className="space-y-10">
               {sortedDates.map((date) => (
                 <div key={date}>
-                  <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground/60 mb-4 px-1">{date}</h3>
+                  <h3 className="text-xs font-semibold text-muted-foreground/60 mb-4 px-1">{date}</h3>
                   <div className="space-y-3">
                     {groupedTransactions[date].map((transaction) => (
                       <TransactionItem

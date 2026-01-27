@@ -92,7 +92,7 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {displayTransactions.map((transaction) => (
         <TransactionItem
           key={transaction.id}

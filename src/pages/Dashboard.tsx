@@ -200,10 +200,10 @@ const Dashboard = () => {
       <div className="animate-fade-in-up">
         <DashboardHeader />
 
-        <div className="container mx-auto px-4 py-4 md:py-8">
+        <div className="container mx-auto px-4 py-3 md:py-6">
           {/* Month/Year Filter - Hidden for event-based books */}
           {currentBudgetBook.book_type === 'standard' && (
-            <div className="flex flex-col md:flex-row gap-4 mb-6 md:mb-8">
+            <div className="flex flex-col md:flex-row gap-4 mb-4 md:mb-6">
               <div className="flex items-center gap-2 md:gap-3 flex-1 w-full">
                 <Calendar className="h-5 w-5 text-muted-foreground flex-shrink-0" />
                 <div className="flex gap-2 flex-1 w-full">
@@ -238,7 +238,7 @@ const Dashboard = () => {
 
           {/* Overview Summary - Hidden for event books */}
           {currentBudgetBook.book_type === 'standard' && (
-            <Card className="mb-6 md:mb-8 p-4 md:p-6 glass-card overflow-hidden">
+            <Card className="mb-4 md:mb-6 p-4 md:p-5 glass-card overflow-hidden">
               <h3 className="text-sm font-medium text-muted-foreground mb-3">
                 {currentBudgetBook.book_type === 'standard'
                   ? `Year to Date (Jan - ${getMonthName(selectedMonth)} ${selectedYear})`
@@ -265,14 +265,13 @@ const Dashboard = () => {
             </Card>
           )}
 
-          {/* Monthly Stats Overview Header - Hidden for event books */}
           {currentBudgetBook.book_type === 'standard' && (
-            <h3 className="text-lg font-semibold mb-4">
+            <h3 className="text-sm font-semibold text-muted-foreground/80 mb-3">
               {getMonthName(selectedMonth)} {selectedYear} Overview
             </h3>
           )}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-6 md:mb-8">
-            <Card className="p-4 md:p-6 glass-card shadow-soft hover:shadow-medium transition-all cursor-default border-none">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-3 mb-4 md:mb-6">
+            <Card className="p-3 md:p-4 glass-card shadow-soft hover:shadow-medium transition-all cursor-default border-none">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs md:text-sm text-muted-foreground">Balance</span>
                 <Wallet className="h-4 w-4 md:h-5 md:w-5 text-primary" />
@@ -281,7 +280,7 @@ const Dashboard = () => {
             </Card>
 
             <Card
-              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              className="p-3 md:p-4 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
               onClick={() => setIsIncomeDetailOpen(true)}
             >
               <div className="flex items-center justify-between mb-2">
@@ -293,7 +292,7 @@ const Dashboard = () => {
             </Card>
 
             <Card
-              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              className="p-3 md:p-4 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
               onClick={() => setIsExpenseDetailOpen(true)}
             >
               <div className="flex items-center justify-between mb-2">
@@ -306,7 +305,7 @@ const Dashboard = () => {
 
             {currentBudgetBook.book_type === 'standard' ? (
               <Card
-                className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+                className="p-3 md:p-4 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
                 onClick={() => setIsInvestmentDetailOpen(true)}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -318,7 +317,7 @@ const Dashboard = () => {
               </Card>
             ) : (
               <Card
-                className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+                className="p-3 md:p-4 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
                 onClick={() => setIsTopSpenderOpen(true)}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -333,7 +332,7 @@ const Dashboard = () => {
             )}
 
             <Card
-              className="p-4 md:p-6 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
+              className="p-3 md:p-4 shadow-soft hover:shadow-medium transition-all cursor-pointer hover:scale-105"
               onClick={() => setIsMembersListOpen(true)}
             >
               <div className="flex items-center justify-between mb-2">
@@ -346,7 +345,7 @@ const Dashboard = () => {
           </div>
 
           {/* Budget Tracker */}
-          <Card className="shadow-medium mb-6 md:mb-8">
+          <Card className="shadow-medium mb-4 md:mb-6">
             <CategoryBudgetTracker
               month={currentBudgetBook.book_type === 'event' ? 0 : Number(selectedMonth)}
               year={currentBudgetBook.book_type === 'event' ? 0 : Number(selectedYear)}
@@ -356,10 +355,10 @@ const Dashboard = () => {
           </Card>
 
           {/* Recent Transactions */}
-          <Card className="p-4 shadow-medium">
+          <Card className="p-2 shadow-medium">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle className="text-xl md:text-2xl">Recent Transactions</CardTitle>
+                <CardTitle className="text-xl md:text-2xl font-bold tracking-tight">Recent Transactions</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
@@ -369,7 +368,7 @@ const Dashboard = () => {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               <TransactionList
                 month={parseInt(selectedMonth)}
                 year={parseInt(selectedYear)}

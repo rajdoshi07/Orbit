@@ -68,39 +68,48 @@ export const AttachmentPreview = ({
                             <Button
                                 variant="ghost"
                                 size="icon"
+                                asChild
+                                className="h-10 w-10 rounded-full hover:bg-primary/10 transition-all"
+                                title="Download"
+                            >
+                                <a href={url || '#'} target="_blank" rel="noopener noreferrer" download>
+                                    <Download className="h-5 w-5" />
+                                </a>
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={toggleMaximize}
                                 className="h-10 w-10 rounded-full hover:bg-primary/10 transition-all"
                                 title={isMaximized ? "Minimize" : "Maximize"}
                             >
                                 {isMaximized ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
                             </Button>
-                            {isMaximized && (
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => onOpenChange(false)}
-                                    className="h-10 w-10 rounded-full hover:bg-destructive/10 text-destructive transition-all"
-                                >
-                                    <X className="h-5 w-5" />
-                                </Button>
-                            )}
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => onOpenChange(false)}
+                                className="h-10 w-10 rounded-full hover:bg-destructive/10 text-destructive transition-all"
+                            >
+                                <X className="h-5 w-5" />
+                            </Button>
                         </div>
                     </DialogHeader>
 
                     <div className="flex-1 min-h-[300px] relative flex items-center justify-center overflow-hidden">
                         {url ? (
-                            <div className="w-full h-full flex flex-col gap-6">
+                            <div className="w-full h-full flex flex-col">
                                 {isImage ? (
                                     <div className={cn(
                                         "relative rounded-3xl border border-border/40 overflow-hidden bg-muted/20 flex items-center justify-center shadow-soft transition-all duration-500",
-                                        isMaximized ? "flex-1 h-full border-none rounded-none" : "max-h-[60vh] h-full min-h-[400px]"
+                                        isMaximized ? "flex-1 h-full border-none rounded-none" : "max-h-[70vh] h-full min-h-[400px]"
                                     )}>
                                         <img
                                             src={url}
                                             alt="Attachment"
                                             className={cn(
                                                 "object-contain w-full h-full p-2 select-none",
-                                                isMaximized ? "max-h-[85vh]" : ""
+                                                isMaximized ? "max-h-[90vh]" : ""
                                             )}
                                         />
                                     </div>
@@ -122,33 +131,12 @@ export const AttachmentPreview = ({
                                             <p className="text-sm font-bold uppercase tracking-widest opacity-80 mb-2 truncate max-w-[250px]">
                                                 {fileName}
                                             </p>
-                                            <p className="text-xs text-muted-foreground font-black uppercase tracking-tight leading-relaxed max-w-[200px]">
+                                            <p className="text-xs text-muted-foreground font-bold uppercase tracking-tight leading-relaxed max-w-[200px]">
                                                 This file format cannot be previewed in app.
                                             </p>
                                         </div>
                                     </div>
                                 )}
-
-                                <div className={cn(
-                                    "flex justify-end gap-3",
-                                    isMaximized ? "px-4 pb-4" : "pt-2"
-                                )}>
-                                    {!isMaximized && (
-                                        <Button
-                                            variant="ghost"
-                                            onClick={() => onOpenChange(false)}
-                                            className="rounded-2xl h-12 px-6 font-black uppercase tracking-widest text-[10px]"
-                                        >
-                                            Dismiss
-                                        </Button>
-                                    )}
-                                    <Button asChild className="rounded-2xl h-12 px-6 font-black uppercase tracking-widest text-[10px] shadow-glow">
-                                        <a href={url} target="_blank" rel="noopener noreferrer" download>
-                                            <Download className="h-4 w-4 mr-2" />
-                                            Download File
-                                        </a>
-                                    </Button>
-                                </div>
                             </div>
                         ) : (
                             <div className="text-center py-12">

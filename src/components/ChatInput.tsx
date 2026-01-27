@@ -233,14 +233,14 @@ export const ChatInput = ({ onSendMessage, isSending }: ChatInputProps) => {
             {/* Mention/Transaction Popovers */}
             <div className="relative">
                 {showMentions && (
-                    <div className="absolute bottom-full mb-4 left-0 w-72 bg-card/95 backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-glow z-50 overflow-hidden animate-in fade-in zoom-in-95 max-h-[350px] flex flex-col">
-                        <div className="p-4 border-b border-border/50 bg-muted/20 text-[10px] uppercase tracking-[0.2em] font-black flex items-center gap-3 flex-shrink-0 text-primary">
+                    <div className="absolute bottom-full mb-4 left-0 w-72 bg-card/95 backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-glow z-50 overflow-hidden animate-in fade-in zoom-in-95 max-h-[400px] flex flex-col">
+                        <div className="p-4 border-b border-border/50 bg-muted/20 text-[10px] uppercase tracking-widest font-bold flex items-center gap-3 flex-shrink-0 text-primary">
                             <div className="h-6 w-6 rounded-lg bg-primary/10 flex items-center justify-center">
                                 <AtSign className="h-3 w-3" />
                             </div>
                             Mention Member
                         </div>
-                        <ScrollArea className="flex-1">
+                        <ScrollArea className="h-[300px]">
                             {members
                                 .filter(m => m.user_id !== user?.id)
                                 .filter(m => m.profiles?.full_name?.toLowerCase().includes(mentionFilter.toLowerCase()))
@@ -259,11 +259,11 @@ export const ChatInput = ({ onSendMessage, isSending }: ChatInputProps) => {
                                             >
                                                 <Avatar className="h-10 w-10 border-2 border-background group-hover:border-primary/20 transition-all">
                                                     <AvatarImage src={member.profiles?.avatar_url || ''} />
-                                                    <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">
+                                                    <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
                                                         {member.profiles?.full_name?.[0] || '?'}
                                                     </AvatarFallback>
                                                 </Avatar>
-                                                <span className="font-black text-sm tracking-tight text-foreground group-hover:text-primary transition-colors">
+                                                <span className="font-bold text-sm tracking-tight text-foreground group-hover:text-primary transition-colors">
                                                     {member.profiles?.full_name}
                                                 </span>
                                             </button>
@@ -275,14 +275,14 @@ export const ChatInput = ({ onSendMessage, isSending }: ChatInputProps) => {
                 )}
 
                 {showTransactions && (
-                    <div className="absolute bottom-full mb-4 left-0 w-80 bg-card/95 backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-glow z-50 overflow-hidden animate-in fade-in zoom-in-95 max-h-[350px] flex flex-col">
-                        <div className="p-4 border-b border-border/50 bg-muted/20 text-[10px] uppercase tracking-[0.2em] font-black flex items-center gap-3 flex-shrink-0 text-warning">
+                    <div className="absolute bottom-full mb-4 left-0 w-80 bg-card/95 backdrop-blur-xl border border-border/50 rounded-[2rem] shadow-glow z-50 overflow-hidden animate-in fade-in zoom-in-95 max-h-[400px] flex flex-col">
+                        <div className="p-4 border-b border-border/50 bg-muted/20 text-[10px] uppercase tracking-widest font-bold flex items-center gap-3 flex-shrink-0 text-warning">
                             <div className="h-6 w-6 rounded-lg bg-warning/10 flex items-center justify-center">
                                 <Hash className="h-3 w-3" />
                             </div>
                             Tag Transaction
                         </div>
-                        <ScrollArea className="flex-1">
+                        <ScrollArea className="h-[300px]">
                             {transactions
                                 .filter(t => (t.description || t.categories?.name || '').toLowerCase().includes(transactionFilter.toLowerCase()))
                                 .length === 0 ? (
@@ -308,8 +308,8 @@ export const ChatInput = ({ onSendMessage, isSending }: ChatInputProps) => {
                                                             t.type === 'expense' ? <ArrowDownRight className="h-5 w-5" /> : <PiggyBank className="h-5 w-5" />}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="font-black text-sm tracking-tight text-foreground truncate">{t.description || t.categories?.name || 'Transaction'}</div>
-                                                        <div className="text-[10px] font-black uppercase tracking-widest opacity-40 flex justify-between mt-0.5">
+                                                        <div className="font-bold text-sm tracking-tight text-foreground truncate">{t.description || t.categories?.name || 'Transaction'}</div>
+                                                        <div className="text-[10px] font-bold uppercase tracking-widest opacity-40 flex justify-between mt-0.5">
                                                             <span>{new Date(t.transaction_date).toLocaleDateString()}</span>
                                                             <span className={style.color}>
                                                                 {t.type === 'income' ? '+' : '-'}{t.amount}
@@ -337,11 +337,11 @@ export const ChatInput = ({ onSendMessage, isSending }: ChatInputProps) => {
                         <DropdownMenuContent align="start" side="top" className="rounded-[1.5rem] border p-2 min-w-[160px] bg-card shadow-2xl">
                             <DropdownMenuItem className="gap-3 p-3 rounded-xl cursor-pointer hover:bg-primary/10" onClick={() => fileInputRef.current?.click()}>
                                 <FileIcon className="h-4 w-4 text-primary" />
-                                <span className="text-xs font-black uppercase tracking-widest opacity-80">Files</span>
+                                <span className="text-xs font-bold uppercase tracking-widest opacity-80">Files</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem className="gap-3 p-3 rounded-xl cursor-pointer hover:bg-primary/10" onClick={handleTakePhoto}>
                                 <Camera className="h-4 w-4 text-primary" />
-                                <span className="text-xs font-black uppercase tracking-widest opacity-80">Camera</span>
+                                <span className="text-xs font-bold uppercase tracking-widest opacity-80">Camera</span>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -356,7 +356,7 @@ export const ChatInput = ({ onSendMessage, isSending }: ChatInputProps) => {
                         value={content}
                         onChange={handleInputChange}
                         placeholder="Say something to the family..."
-                        className="relative min-h-[52px] max-h-[160px] py-4 px-6 pr-14 resize-none rounded-[2rem] bg-muted/20 focus-visible:ring-0 border-transparent font-medium text-[15px] placeholder:text-muted-foreground/40 placeholder:font-black placeholder:uppercase placeholder:tracking-widest placeholder:text-[10px] transition-all focus:bg-muted/30 focus:border-primary/20"
+                        className="relative min-h-[52px] max-h-[160px] py-4 px-6 pr-14 resize-none rounded-[2rem] bg-muted/20 focus-visible:ring-0 border-transparent font-medium text-[15px] placeholder:text-muted-foreground/40 placeholder:font-bold placeholder:uppercase placeholder:tracking-widest placeholder:text-[10px] transition-all focus:bg-muted/30 focus:border-primary/20"
                         onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
                                 e.preventDefault();

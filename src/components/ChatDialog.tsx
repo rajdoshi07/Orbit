@@ -97,12 +97,12 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
                                 <MessageSquare className="h-6 w-6" />
                             </div>
                             <div className="space-y-0.5">
-                                <DialogTitle className="text-xl font-black tracking-tight">
+                                <DialogTitle className="text-xl font-bold tracking-tight">
                                     Mission Control
                                 </DialogTitle>
                                 <div className="flex items-center gap-2">
                                     <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-                                    <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-black opacity-70">
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold opacity-70">
                                         {currentBudgetBook?.name}
                                     </p>
                                 </div>
@@ -127,7 +127,7 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
                             {isLoading ? (
                                 <div className="flex-1 flex flex-col items-center justify-center gap-4 text-muted-foreground/30 py-24">
                                     <MessageSquare className="h-16 w-16 opacity-10 animate-pulse" />
-                                    <p className="text-sm font-black tracking-widest uppercase italic">Scanning frequency...</p>
+                                    <p className="text-sm font-bold tracking-widest uppercase italic">Scanning frequency...</p>
                                 </div>
                             ) : messages.length === 0 ? (
                                 <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center py-24">
@@ -135,7 +135,7 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
                                         <MessageSquare className="h-12 w-12 -rotate-12" />
                                     </div>
                                     <div className="space-y-2">
-                                        <p className="text-xl font-black tracking-tight text-foreground/80">The silence of space...</p>
+                                        <p className="text-xl font-bold tracking-tight text-foreground/80">The silence of space...</p>
                                         <p className="text-sm text-muted-foreground/60 max-w-[240px] leading-relaxed mx-auto">
                                             Start the conversation with your family members!
                                         </p>
@@ -175,7 +175,7 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
                 {replyTo && (
                     <div className="px-6 py-3 bg-primary/10 border-t border-border/50 flex items-center justify-between animate-in slide-in-from-bottom-4 duration-300">
                         <div className="flex-1 min-w-0 border-l-2 border-primary pl-4">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Replying to {replyTo.profiles?.full_name}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">Replying to {replyTo.profiles?.full_name}</p>
                             <p className="text-sm text-foreground/70 truncate font-medium">{replyTo.content}</p>
                         </div>
                         <Button

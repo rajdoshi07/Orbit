@@ -50,7 +50,7 @@ export const TransactionItem = ({
         <div
             id={`transaction-${transaction.id}`}
             className={cn(
-                "flex items-center gap-4 p-4 md:p-5 rounded-3xl border bg-card/50 hover:bg-accent/5 transition-all group/item shadow-soft relative overflow-hidden",
+                "flex items-center gap-3 p-3 md:p-4 rounded-3xl border bg-card/50 hover:bg-accent/5 transition-all group/item shadow-soft relative overflow-hidden",
                 isHighlighted ? "ring-2 ring-primary bg-primary/5" : "",
                 className
             )}
@@ -58,7 +58,7 @@ export const TransactionItem = ({
             {/* Transaction Icon */}
             <div
                 className={cn(
-                    "w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-soft transition-transform group-hover/item:scale-110",
+                    "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-soft transition-transform group-hover/item:scale-110",
                     getStyle()
                 )}
             >
@@ -66,15 +66,15 @@ export const TransactionItem = ({
             </div>
 
             <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2 mb-1.5">
+                <div className="flex items-start justify-between gap-2 mb-1">
                     <div className="flex-1 min-w-0">
-                        <p className="font-bold text-base md:text-xl truncate leading-tight">
+                        <p className="font-bold text-sm md:text-base truncate leading-tight">
                             {transaction.description || transaction.subcategories?.name || transaction.categories?.name || 'No description'}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className={cn(
-                            "text-base md:text-xl font-black whitespace-nowrap tabular-nums",
+                            "text-sm md:text-base font-bold whitespace-nowrap tabular-nums",
                             isIncome ? 'text-success' : isExpense ? 'text-warning' : 'text-accent'
                         )}>
                             {isIncome ? '+' : isExpense ? '-' : ''}
@@ -83,16 +83,16 @@ export const TransactionItem = ({
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5 text-xs text-muted-foreground">
+                <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
                     <div className="flex items-center justify-between w-full">
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                             {transaction.categories && (
-                                <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest h-6 bg-muted/20 border-border/40">
+                                <Badge variant="outline" className="text-[9px] font-bold uppercase tracking-wider h-5 bg-muted/20 border-border/40 px-1.5 opacity-80">
                                     {transaction.categories.name}
                                 </Badge>
                             )}
                             {transaction.subcategories && (
-                                <Badge variant="secondary" className="text-[10px] font-black uppercase tracking-widest h-6 bg-secondary/10 text-foreground/70">
+                                <Badge variant="secondary" className="text-[9px] font-bold uppercase tracking-wider h-5 bg-secondary/10 text-foreground/60 px-1.5">
                                     {transaction.subcategories.name}
                                 </Badge>
                             )}
@@ -104,7 +104,7 @@ export const TransactionItem = ({
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    className="h-9 w-9 p-0 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
+                                    className="h-8 w-8 p-0 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
                                     onClick={() => onPreview(transaction.attachment_url!)}
                                 >
                                     <Paperclip className="h-4 w-4" />
@@ -115,7 +115,7 @@ export const TransactionItem = ({
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => onEdit(transaction)}
-                                    className="h-9 w-9 p-0 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
+                                    className="h-8 w-8 p-0 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
                                 >
                                     <Pencil className="h-4 w-4" />
                                 </Button>
@@ -125,7 +125,7 @@ export const TransactionItem = ({
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => onDelete(transaction.id)}
-                                    className="h-9 w-9 p-0 rounded-full hover:bg-destructive/10 text-destructive transition-all"
+                                    className="h-8 w-8 p-0 rounded-full hover:bg-destructive/10 text-destructive transition-all"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -134,15 +134,15 @@ export const TransactionItem = ({
                     </div>
 
                     {/* User & Date Meta */}
-                    <div className="flex items-center gap-3 font-black uppercase tracking-widest text-[9px] opacity-40">
+                    <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-[8px] opacity-30">
                         {transaction.profiles && (
-                            <div className="flex items-center gap-1.5 min-w-0 pr-2 border-r border-border/40">
-                                <Avatar className="h-4 w-4 border border-border/40 shadow-soft">
-                                    <AvatarFallback className="text-[7px]">
+                            <div className="flex items-center gap-1 min-w-0 pr-1.5 border-r border-border/40">
+                                <Avatar className="h-3.5 w-3.5 border border-border/40 shadow-soft">
+                                    <AvatarFallback className="text-[6px]">
                                         {transaction.profiles.full_name[0]}
                                     </AvatarFallback>
                                 </Avatar>
-                                <span className="truncate max-w-[100px]">
+                                <span className="truncate max-w-[80px]">
                                     {transaction.profiles.full_name}
                                 </span>
                             </div>
