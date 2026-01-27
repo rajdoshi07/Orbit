@@ -17,6 +17,7 @@ export interface Transaction {
   description: string | null;
   transaction_date: string;
   created_at: string;
+  attachment_url: string | null;
   profiles?: {
     full_name: string;
   };
@@ -58,7 +59,7 @@ export const useTransactions = (month: number, year: number) => {
       const { data, error } = await query.order('transaction_date', { ascending: false });
 
       if (error) throw error;
-      return data as Transaction[];
+      return data as unknown as Transaction[];
     },
     enabled: !!user && !!currentBudgetBook,
   });
@@ -79,6 +80,7 @@ export const useAddTransaction = () => {
       subcategory_id?: string;
       description: string;
       transaction_date: string;
+      attachment_url?: string;
     }) => {
       if (!user) throw new Error('User not authenticated');
       if (!currentBudgetBook) throw new Error('No budget book selected');
@@ -116,6 +118,7 @@ export const useUpdateTransaction = () => {
       subcategory_id?: string | null;
       description?: string;
       transaction_date?: string;
+      attachment_url?: string | null;
     }) => {
       const { data, error } = await supabase
         .from('transactions')

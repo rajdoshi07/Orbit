@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ArrowDownRight, ArrowUpRight, PiggyBank, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, PiggyBank, Trash2, Paperclip, Eye, Download, FileIcon } from "lucide-react";
 import { useTransactions, useDeleteTransaction } from "@/hooks/useTransactions";
 import { formatCurrency } from "@/lib/utils";
 import OrbitLogo from "./OrbitLogo";
@@ -17,6 +17,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "./ui/button";
+import { attachmentService } from "@/lib/attachmentService";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface TransactionListProps {
   month: number;
@@ -28,6 +35,32 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
   const { data: transactions = [], isLoading } = useTransactions(month, year);
   const deleteMutation = useDeleteTransaction();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+
+  const handlePreview = async (path: string) => {
+    setIsPreviewLoading(true);
+    setPreviewPath(path);
+    try {
+      const url = await attachmentService.getSignedUrl(path);
+      if (url) {
+        setPreviewUrl(url);
+      } else {
+        toast.error("Failed to generate preview link");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Error opening attachment");
+    } finally {
+      setIsPreviewLoading(false);
+    }
+  };
+
+  const closePreview = () => {
+    setPreviewPath(null);
+    setPreviewUrl(null);
+  };
 
   const displayTransactions = limit ? transactions.slice(0, limit) : transactions;
 
@@ -113,6 +146,17 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
                   <div className={`text-sm md:text-base font-bold flex-shrink-0 ${style.color}`}>
                     {style.prefix}{formatCurrency(transaction.converted_amount || transaction.amount)}
                   </div>
+                  {transaction.attachment_url && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                      onClick={() => handlePreview(transaction.attachment_url!)}
+                      disabled={isPreviewLoading}
+                    >
+                      <Paperclip className="h-4 w-4" />
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="ghost"
@@ -186,6 +230,71 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={!!previewPath} onOpenChange={(open) => !open && closePreview()}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Paperclip className="h-5 w-5" />
+              Attachment Preview
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col items-center justify-center min-h-[200px]">
+            {isPreviewLoading ? (
+              <div className="flex flex-col items-center gap-2">
+                <OrbitLogo showText={false} size="md" className="animate-pulse" />
+                <p className="text-sm text-muted-foreground">Loading attachment...</p>
+              </div>
+            ) : previewUrl ? (
+              <div className="w-full space-y-4">
+                {previewPath?.match(/\.(jpg|jpeg|png|webp|gif)$/i) ? (
+                  <div className="relative rounded-lg border overflow-hidden bg-muted flex items-center justify-center max-h-[60vh]">
+                    <img
+                      src={previewUrl}
+                      alt="Attachment"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  </div>
+                ) : previewPath?.match(/\.pdf$/i) ? (
+                  <div className="w-full aspect-[1/1.4] rounded-lg border overflow-hidden bg-muted">
+                    <iframe
+                      src={previewUrl}
+                      className="w-full h-full border-none"
+                      title="PDF Preview"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 gap-4 rounded-lg border bg-muted/30">
+                    <FileIcon className="h-16 w-16 text-muted-foreground" />
+                    <p className="text-sm font-medium">{previewPath?.split('/').pop()}</p>
+                    <p className="text-xs text-muted-foreground text-center px-8">
+                      This file format cannot be previewed directly in the app.
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={closePreview}>
+                    Close
+                  </Button>
+                  <Button asChild>
+                    <a href={previewUrl} target="_blank" rel="noopener noreferrer" download>
+                      <Download className="h-4 w-4 mr-2" />
+                      Download
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-sm text-destructive font-medium">Failed to load preview.</p>
+                <Button variant="link" onClick={closePreview}>Dismiss</Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

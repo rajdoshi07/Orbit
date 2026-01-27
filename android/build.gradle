@@ -17,6 +17,18 @@ buildscript {
 
 apply from: "variables.gradle"
 
+subprojects {
+    afterEvaluate { project ->
+        if (project.plugins.hasPlugin('java') || project.plugins.hasPlugin('com.android.library') || project.plugins.hasPlugin('com.android.application')) {
+            java {
+                toolchain {
+                    languageVersion = JavaLanguageVersion.of(23)
+                }
+            }
+        }
+    }
+}
+
 allprojects {
     repositories {
         google()

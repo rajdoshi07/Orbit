@@ -11,6 +11,9 @@ import { formatCurrency } from "@/lib/utils";
 import { useCategories, useSubcategories } from "@/hooks/useCategories";
 import { useAddTransaction, TransactionType } from "@/hooks/useTransactions";
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
+import { Paperclip, Camera, X, FileIcon, Loader2 } from "lucide-react";
+import { attachmentService } from "@/lib/attachmentService";
+import { useRef } from "react";
 
 interface AddTransactionDialogProps {
   open: boolean;
@@ -25,6 +28,10 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
 
+  const [attachment, setAttachment] = useState<{ blob: Blob; fileName: string; previewUrl: string } | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const { data: categories = [] } = useCategories();
   const { data: subcategories = [] } = useSubcategories(selectedCategory);
   const addTransaction = useAddTransaction();
@@ -37,6 +44,33 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
     setSelectedCategory("");
     setSelectedSubcategory("");
   }, [type]);
+
+  const handleTakePhoto = async () => {
+    const result = await attachmentService.takePhoto();
+    if (result) {
+      if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
+      const previewUrl = URL.createObjectURL(result.blob);
+      setAttachment({ ...result, previewUrl });
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("File size exceeds 5MB limit");
+        return;
+      }
+      if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
+      const previewUrl = URL.createObjectURL(file);
+      setAttachment({ blob: file, fileName: file.name, previewUrl });
+    }
+  };
+
+  const removeAttachment = () => {
+    if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
+    setAttachment(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,6 +94,21 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
       // Combine date and time
       const transactionDate = new Date(`${date}T${time}`).toISOString();
 
+      let attachment_url = undefined;
+
+      if (attachment && currentBudgetBook) {
+        setIsUploading(true);
+        const result = await attachmentService.uploadFile(
+          attachment.blob,
+          currentBudgetBook.id,
+          attachment.fileName
+        );
+        if (result) {
+          attachment_url = result.path;
+        }
+        setIsUploading(false);
+      }
+
       await addTransaction.mutateAsync({
         type,
         amount,
@@ -69,6 +118,7 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
         subcategory_id: selectedSubcategory || undefined,
         description: formData.get("description") as string,
         transaction_date: transactionDate,
+        attachment_url,
       });
 
       const typeLabel = type === "income"
@@ -194,6 +244,68 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                 placeholder="What was this for?"
               //required
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Attachment (Optional, Max 5MB)</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 gap-2"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                >
+                  <Paperclip className="h-4 w-4" />
+                  File
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 gap-2"
+                  onClick={handleTakePhoto}
+                  disabled={isUploading}
+                >
+                  <Camera className="h-4 w-4" />
+                  Camera
+                </Button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  onChange={handleFileSelect}
+                  accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                />
+              </div>
+
+              {attachment && (
+                <div className="mt-2 relative group p-2 border rounded-md flex items-center gap-3 bg-muted/30">
+                  {attachment.blob.type.startsWith('image/') ? (
+                    <div className="h-10 w-10 rounded border overflow-hidden flex-shrink-0">
+                      <img src={attachment.previewUrl} alt="preview" className="h-full w-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="h-10 w-10 rounded border flex items-center justify-center bg-muted flex-shrink-0">
+                      <FileIcon className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">{attachment.fileName}</p>
+                    <p className="text-[10px] text-muted-foreground">{(attachment.blob.size / 1024 / 1024).toFixed(2)} MB</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 rounded-full"
+                    onClick={removeAttachment}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
