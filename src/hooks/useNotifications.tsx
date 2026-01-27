@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 export interface Notification {
     id: string;
     user_id: string;
-    type: 'invite_received' | 'system';
+    type: 'invite_received' | 'system' | 'member_joined';
     title: string;
     message: string;
     data: any;
@@ -19,10 +19,10 @@ export const useNotifications = () => {
     const { data: notifications = [], isLoading } = useQuery({
         queryKey: ['notifications'],
         queryFn: async () => {
-            const { data, error } = await (supabase
+            const { data, error } = await supabase
                 .from('notifications' as any)
                 .select('*')
-                .order('created_at', { ascending: false }));
+                .order('created_at', { ascending: false });
 
             if (error) throw error;
             return data as unknown as Notification[];

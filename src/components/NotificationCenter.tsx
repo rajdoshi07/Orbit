@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Check, X, Mail } from 'lucide-react';
+import { Bell, Check, X, Mail, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Popover,
@@ -90,8 +90,17 @@ export const NotificationCenter = () => {
                                     )}
                                 >
                                     <div className="flex gap-3 items-start">
-                                        <div className="mt-1 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                            <Mail className="h-4 w-4 text-primary" />
+                                        <div className={cn(
+                                            "mt-1 h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0",
+                                            notification.type === 'invite_received' ? "bg-primary/10" : "bg-muted"
+                                        )}>
+                                            {notification.type === 'invite_received' ? (
+                                                <Mail className="h-4 w-4 text-primary" />
+                                            ) : notification.type === 'member_joined' ? (
+                                                <UserPlus className="h-4 w-4 text-primary" />
+                                            ) : (
+                                                <Bell className="h-4 w-4 text-muted-foreground" />
+                                            )}
                                         </div>
                                         <div className="flex-1 space-y-1">
                                             <p className="text-sm font-medium leading-none">{notification.title}</p>
