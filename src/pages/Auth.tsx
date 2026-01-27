@@ -375,6 +375,17 @@ const Auth = () => {
           </Tabs>
         </CardContent>
       </Card>
+      <div className="mt-8 text-center animate-fade-in" style={{ animationDelay: '0.4s' }}>
+        <a
+          href="https://github.com/rajdoshi07/Orbit/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2"
+        >
+          <Zap className="h-4 w-4" />
+          Download the Android App
+        </a>
+      </div>
     </div>
   );
 };

@@ -85,36 +85,13 @@ export const useBudgetBooks = () => {
 
   const acceptInvite = useMutation({
     mutationFn: async (token: string) => {
-      const { data: invite, error: fetchError } = await supabase
-        .from('budget_book_invites')
-        .select('*')
-        .eq('token', token)
-        .is('used_at', null)
-        .single();
+      // Use the secure RPC instead of manual client-side inserts/updates
+      const { data: budgetBookId, error } = await supabase.rpc('accept_invite_by_token', {
+        token_text: token
+      });
 
-      if (fetchError) throw new Error('Invalid or expired invite');
-      if (new Date(invite.expires_at) < new Date()) {
-        throw new Error('This invite has expired');
-      }
-
-      const { error: memberError } = await supabase
-        .from('budget_book_members')
-        .insert({
-          budget_book_id: invite.budget_book_id,
-          user_id: (await supabase.auth.getUser()).data.user?.id,
-          role: 'member',
-        });
-
-      if (memberError) throw memberError;
-
-      const { error: updateError } = await supabase
-        .from('budget_book_invites')
-        .update({ used_at: new Date().toISOString() })
-        .eq('id', invite.id);
-
-      if (updateError) throw updateError;
-
-      return invite;
+      if (error) throw error;
+      return budgetBookId;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['budget-books'] });
