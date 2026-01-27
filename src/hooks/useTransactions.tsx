@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useBudgetBook } from '@/contexts/BudgetBookContext';
+import { attachmentService } from '@/lib/attachmentService';
 
 export type TransactionType = 'income' | 'expense' | 'investment';
 
@@ -136,15 +137,22 @@ export const useUpdateTransaction = () => {
   });
 };
 
+
 export const useDeleteTransaction = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (transaction: Transaction) => {
+      // 1. Cleanup storage if attachment exists
+      if (transaction.attachment_url) {
+        await attachmentService.deleteFile(transaction.attachment_url);
+      }
+
+      // 2. Delete the record
       const { error } = await supabase
         .from('transactions')
         .delete()
-        .eq('id', id);
+        .eq('id', transaction.id);
 
       if (error) throw error;
     },

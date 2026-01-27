@@ -15,6 +15,13 @@ import { Paperclip, Camera, X, FileIcon, Loader2 } from "lucide-react";
 import { attachmentService } from "@/lib/attachmentService";
 import { useRef } from "react";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 interface AddTransactionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -247,30 +254,33 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
             </div>
 
             <div className="space-y-2">
-              <Label>Attachment (Optional, Max 5MB)</Label>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-2"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploading}
-                >
-                  <Paperclip className="h-4 w-4" />
-                  File
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-2"
-                  onClick={handleTakePhoto}
-                  disabled={isUploading}
-                >
-                  <Camera className="h-4 w-4" />
-                  Camera
-                </Button>
+              <Label>Attachment (Optional)</Label>
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      disabled={isUploading || !!attachment}
+                    >
+                      <Paperclip className="h-4 w-4" />
+                      {attachment ? "Change" : "Attach"}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                      <FileIcon className="h-4 w-4 mr-2" />
+                      Choose File
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleTakePhoto}>
+                      <Camera className="h-4 w-4 mr-2" />
+                      Take Photo
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -278,6 +288,8 @@ export const AddTransactionDialog = ({ open, onOpenChange }: AddTransactionDialo
                   onChange={handleFileSelect}
                   accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
                 />
+
+                {isUploading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
 
               {attachment && (

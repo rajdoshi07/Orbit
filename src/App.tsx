@@ -17,6 +17,7 @@ import { BackButtonHandler } from "./components/BackButtonHandler";
 import PageLoader from "./components/PageLoader";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { AppUrlListener } from "./components/AppUrlListener";
+import { NetworkStatusManager } from "./components/NetworkStatusManager";
 
 const queryClient = new QueryClient();
 
@@ -47,26 +48,28 @@ const App = () => (
     <AuthProvider>
       <BudgetBookProvider>
         <PushNotificationManager>
-          <TooltipProvider>
-            <Toaster />
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <AppUrlListener />
-              <BackButtonHandler />
-              <Routes>
-                <Route path="/" element={<Auth />} />
-                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-                <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
-                <Route path="/recurring-transactions" element={<ProtectedRoute><RecurringTransactions /></ProtectedRoute>} />
-                <Route path="/accept-invite" element={<ProtectedRoute><AcceptInvite /></ProtectedRoute>} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
+          <NetworkStatusManager>
+            <TooltipProvider>
+              <Toaster />
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <AppUrlListener />
+                <BackButtonHandler />
+                <Routes>
+                  <Route path="/" element={<Auth />} />
+                  <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                  <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+                  <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
+                  <Route path="/recurring-transactions" element={<ProtectedRoute><RecurringTransactions /></ProtectedRoute>} />
+                  <Route path="/accept-invite" element={<ProtectedRoute><AcceptInvite /></ProtectedRoute>} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </TooltipProvider>
+          </NetworkStatusManager>
         </PushNotificationManager>
       </BudgetBookProvider>
     </AuthProvider>

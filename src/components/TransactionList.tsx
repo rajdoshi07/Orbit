@@ -108,9 +108,10 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
   };
 
   const handleDelete = async () => {
-    if (!deleteId) return;
+    const transaction = transactions.find(t => t.id === deleteId);
+    if (!transaction) return;
 
-    deleteMutation.mutate(deleteId, {
+    deleteMutation.mutate(transaction, {
       onSuccess: () => {
         toast.success("Transaction deleted successfully!");
         setDeleteId(null);
