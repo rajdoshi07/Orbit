@@ -6,9 +6,11 @@ import { Trash2, Calendar, Repeat, Play, Check } from "lucide-react";
 import { useRecurringTransactions } from "@/hooks/useRecurringTransactions";
 import { useProcessRecurringTransactions } from "@/hooks/useProcessRecurringTransactions";
 import { format } from "date-fns";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 export const RecurringTransactionsList = () => {
   const { recurringTransactions, isLoading, updateRecurring, deleteRecurring } = useRecurringTransactions();
+  const { currentBudgetBook } = useBudgetBook();
 
   if (isLoading) {
     return <div className="text-center py-8">Loading recurring transactions...</div>;
@@ -84,19 +86,21 @@ export const RecurringTransactionsList = () => {
               variant="ghost"
               size="icon"
               onClick={() => processNow()}
-              disabled={isPending || !transaction.is_active}
-              title="Process this recurring transaction now"
+              disabled={isPending || !transaction.is_active || currentBudgetBook?.status === 'frozen'}
+              title={currentBudgetBook?.status === 'frozen' ? "Book is frozen" : "Process this recurring transaction now"}
             >
               <Play className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} />
             </Button>
             <Switch
               checked={transaction.is_active}
               onCheckedChange={() => handleToggleActive(transaction.id, transaction.is_active)}
+              disabled={currentBudgetBook?.status === 'frozen'}
             />
             <Button
               variant="ghost"
               size="icon"
               onClick={() => handleDelete(transaction.id)}
+              disabled={currentBudgetBook?.status === 'frozen'}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

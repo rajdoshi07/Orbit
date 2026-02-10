@@ -13,6 +13,14 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { calculateSettlements } from "@/lib/settlement";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Info } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
@@ -23,6 +31,7 @@ const Analytics = () => {
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
   const [selectedCategory, setSelectedCategory] = useState<{ id: string, name: string } | null>(null);
+  const [selectedSettlementMembers, setSelectedSettlementMembers] = useState<string[]>([]);
 
   // Month-based logic is only for standard books
   const isStandard = currentBudgetBook?.book_type === 'standard';
@@ -186,19 +195,39 @@ const Analytics = () => {
   const totalExpense = monthlyData.reduce((sum, m) => sum + m.expense, 0);
 
   // Settlement Data
-  const settlements = useMemo(() => {
-    if (isStandard) return [];
+  const { settlements, settlementStats } = useMemo(() => {
+    if (isStandard) return { settlements: [], settlementStats: null };
+
+    // Determine active members for settlement
+    // If filter is empty, use all members
+    let activeMembers = memberData;
+    if (selectedSettlementMembers.length > 0) {
+      activeMembers = memberData.filter(m => selectedSettlementMembers.includes(m.name));
+    }
+
+    if (activeMembers.length === 0) return { settlements: [], settlementStats: null };
+
+    // Calculate Summary Stats
+    const totalPool = activeMembers.reduce((sum, m) => sum + m.expense, 0);
+    const perPersonShare = totalPool / activeMembers.length;
 
     // Prepare expense data for settlement
     // We only care about how much each person PAID (expenses)
-    const expenses = memberData.map(m => ({
+    const expenses = activeMembers.map(m => ({
       userId: m.name, // Using name as ID for simplicity since memberData groups by name
       userName: m.name,
       amount: m.expense
     }));
 
-    return calculateSettlements(expenses);
-  }, [memberData, isStandard]);
+    return {
+      settlements: calculateSettlements(expenses),
+      settlementStats: { totalPool, perPersonShare, memberCount: activeMembers.length }
+    };
+  }, [memberData, isStandard, selectedSettlementMembers]);
+
+  const settlementMemberOptions = useMemo(() => {
+    return memberData.map(m => ({ label: m.name, value: m.name }));
+  }, [memberData]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20 pb-8">
@@ -391,59 +420,113 @@ const Analytics = () => {
                   <CardTitle>Debt Settlement</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    {settlements.length === 0 ? (
-                      <p className="text-muted-foreground text-center py-8">No settlements required or data unavailable.</p>
-                    ) : (
-                      settlements.map((settlement, index) => (
-                        <div key={index} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/50">
-                          <div className="flex items-center gap-3">
-                            <div className="bg-primary/10 text-primary w-8 h-8 rounded-full flex items-center justify-center font-bold">
-                              {index + 1}
-                            </div>
-                            <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
-                              <span className="font-semibold text-lg">{settlement.from}</span>
-                              <span className="text-muted-foreground text-sm md:text-base">pays</span>
-                              <span className="font-semibold text-lg">{settlement.to}</span>
-                            </div>
-                          </div>
-                          <div className="text-xl font-bold text-success">
-                            {formatCurrency(settlement.amount)}
-                          </div>
+                  <div className="space-y-6">
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
+                        <div className="w-full md:w-auto min-w-[250px]">
+                          <label className="text-sm font-medium mb-1.5 block">Filter Members</label>
+                          <MultiSelect
+                            options={settlementMemberOptions}
+                            selected={selectedSettlementMembers}
+                            onChange={setSelectedSettlementMembers}
+                            placeholder="Select members for settlement..."
+                          />
                         </div>
-                      ))
-                    )}
+
+                        {settlementStats && (
+                          <div className="flex gap-4 p-3 bg-muted/50 rounded-lg border text-sm">
+                            <div className="space-y-0.5">
+                              <div className="text-muted-foreground text-xs uppercase tracking-wider font-bold flex items-center gap-1">
+                                Total Pool
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <Info className="h-3 w-3" />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Total expenses paid by the {settlementStats.memberCount} selected members</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </div>
+                              <div className="text-lg font-bold text-primary">{formatCurrency(settlementStats.totalPool)}</div>
+                            </div>
+                            <div className="w-px bg-border my-1" />
+                            <div className="space-y-0.5">
+                              <div className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Per Person</div>
+                              <div className="text-lg font-bold">{formatCurrency(settlementStats.perPersonShare)}</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      {settlements.length === 0 ? (
+                        <p className="text-muted-foreground text-center py-8">No settlements required or data unavailable.</p>
+                      ) : (
+                        settlements.map((settlement, index) => (
+                          <div key={index} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/50">
+                            <div className="flex items-center gap-3">
+                              <div className="bg-primary/10 text-primary w-8 h-8 rounded-full flex items-center justify-center font-bold">
+                                {index + 1}
+                              </div>
+                              <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
+                                <span className="font-semibold text-lg">{settlement.from}</span>
+                                <span className="text-muted-foreground text-sm md:text-base">pays</span>
+                                <span className="font-semibold text-lg">{settlement.to}</span>
+                              </div>
+                            </div>
+                            <div className="text-xl font-bold text-success">
+                              {formatCurrency(settlement.amount)}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {memberData.map((member) => (
-                  <Card key={member.name} className="bg-card/50">
-                    <CardContent className="pt-6">
-                      <div className="flex justify-between items-center mb-2">
-                        <h3 className="font-semibold">{member.name}</h3>
-                        {member.expense - (totalExpense / memberData.length) > 0 ? (
-                          <span className="text-xs bg-success/10 text-success px-2 py-1 rounded-full">Gets back</span>
-                        ) : (
-                          <span className="text-xs bg-warning/10 text-warning px-2 py-1 rounded-full">Owes</span>
-                        )}
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Paid:</span>
-                          <span>{formatCurrency(member.expense)}</span>
-                        </div>
-                        <div className="flex justify-between text-sm font-medium">
-                          <span className="text-muted-foreground">Balance:</span>
-                          <span className={member.expense - (totalExpense / memberData.length) > 0 ? "text-success" : "text-warning"}>
-                            {formatCurrency(Math.abs(member.expense - (totalExpense / memberData.length)))}
-                          </span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                {memberData
+                  .filter(m => selectedSettlementMembers.length === 0 || selectedSettlementMembers.includes(m.name))
+                  .map((member) => {
+                    const fairShare = settlementStats ? settlementStats.perPersonShare : (totalExpense / memberData.length);
+                    const balance = member.expense - fairShare;
+
+                    return (
+                      <Card key={member.name} className="bg-card/50">
+                        <CardContent className="pt-6">
+                          <div className="flex justify-between items-center mb-2">
+                            <h3 className="font-semibold">{member.name}</h3>
+                            {balance > 0 ? (
+                              <span className="text-xs bg-success/10 text-success px-2 py-1 rounded-full">Gets back</span>
+                            ) : (
+                              <span className="text-xs bg-warning/10 text-warning px-2 py-1 rounded-full">Owes</span>
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Paid:</span>
+                              <span>{formatCurrency(member.expense)}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">Fair Share:</span>
+                              <span>{formatCurrency(fairShare)}</span>
+                            </div>
+                            <div className="border-t border-border/50 my-1 pt-1" />
+                            <div className="flex justify-between text-sm font-medium">
+                              <span className="text-muted-foreground">Balance:</span>
+                              <span className={balance > 0 ? "text-success" : "text-warning"}>
+                                {formatCurrency(Math.abs(balance))}
+                              </span>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
               </div>
             </TabsContent>
 

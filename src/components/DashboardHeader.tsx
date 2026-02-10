@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState } from "react";
 import { NotificationCenter } from "./NotificationCenter";
 import { ChatDialog } from "./ChatDialog";
+import { BookSettingsDialog } from "./BookSettingsDialog";
 
 
 export const DashboardHeader = () => {
@@ -27,6 +28,7 @@ export const DashboardHeader = () => {
   const { signOut, user } = useAuth();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -97,6 +99,10 @@ export const DashboardHeader = () => {
                   Invite Member
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setSettingsDialogOpen(true)}>
+                  Book Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
@@ -109,6 +115,7 @@ export const DashboardHeader = () => {
 
       <CreateBudgetBookDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
       <InviteMemberDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
+      <BookSettingsDialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen} />
       <ChatDialog
         open={chatOpen}
         onOpenChange={setChatOpen}

@@ -24,6 +24,7 @@ import {
 import { TransactionItem } from "./TransactionItem";
 import { EditTransactionDialog } from "./EditTransactionDialog";
 import { AttachmentPreview } from "./AttachmentPreview";
+import { useBudgetBook } from "@/contexts/BudgetBookContext";
 
 interface TransactionListProps {
   month: number;
@@ -33,6 +34,7 @@ interface TransactionListProps {
 
 export const TransactionList = ({ month, year, limit }: TransactionListProps) => {
   const { data: transactions = [], isLoading } = useTransactions(month, year);
+  const { currentBudgetBook } = useBudgetBook();
   const deleteMutation = useDeleteTransaction();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
@@ -97,8 +99,8 @@ export const TransactionList = ({ month, year, limit }: TransactionListProps) =>
         <TransactionItem
           key={transaction.id}
           transaction={transaction}
-          onEdit={handleEditInitiate}
-          onDelete={(id) => setDeleteId(id)}
+          onEdit={currentBudgetBook?.status === 'frozen' ? undefined : handleEditInitiate}
+          onDelete={currentBudgetBook?.status === 'frozen' ? undefined : (id) => setDeleteId(id)}
           onPreview={handlePreview}
         />
       ))}

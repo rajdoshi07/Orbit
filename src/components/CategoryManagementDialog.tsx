@@ -33,7 +33,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const currentBudgetBook = useBudgetBook().currentBudgetBook;
+  const { currentBudgetBook } = useBudgetBook();
 
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddSubcategory, setShowAddSubcategory] = useState<string | null>(null);
@@ -218,9 +218,14 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
               </div>
             </Card>
           ) : (
-            <Button onClick={() => setShowAddCategory(true)} variant="outline" className="w-full">
+            <Button
+              onClick={() => setShowAddCategory(true)}
+              variant="outline"
+              className="w-full"
+              disabled={currentBudgetBook?.status === 'frozen'}
+            >
               <Plus className="h-4 w-4 mr-2" />
-              Add New Category
+              {currentBudgetBook?.status === 'frozen' ? 'Book Frozen' : 'Add New Category'}
             </Button>
           )}
 
@@ -251,6 +256,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   upsertSubcategoryBudget={upsertSubcategoryBudget}
                   currentMonth={currentMonth}
                   currentYear={currentYear}
+                  frozen={currentBudgetBook?.status === 'frozen'}
                 />
               ))}
             </div>
@@ -283,12 +289,11 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                   upsertSubcategoryBudget={upsertSubcategoryBudget}
                   currentMonth={currentMonth}
                   currentYear={currentYear}
+                  frozen={currentBudgetBook?.status === 'frozen'}
                 />
               ))}
             </div>
           </div>
-
-          {/* Investment Categories */}
 
           {/* Investment Categories - Hide for event books */}
           {currentBudgetBook?.book_type !== 'event' && (
@@ -318,6 +323,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
                     upsertSubcategoryBudget={upsertSubcategoryBudget}
                     currentMonth={currentMonth}
                     currentYear={currentYear}
+                    frozen={currentBudgetBook?.status === 'frozen'}
                   />
                 ))}
               </div>
@@ -330,7 +336,7 @@ export const CategoryManagementDialog = ({ open, onOpenChange }: CategoryManagem
 };
 
 // Subcategory Item Component
-const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, currentMonth, currentYear, subcategoryBudgets, categoryType, categoryBudget, allSubcategories }: any) => {
+const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, currentMonth, currentYear, subcategoryBudgets, categoryType, categoryBudget, allSubcategories, frozen }: any) => {
   const subBudget = subcategoryBudgets.find((sb: any) => sb.subcategory_id === sub.id);
   const [subBudgetAmount, setSubBudgetAmount] = useState(subBudget?.budget_amount?.toString() || '');
 
@@ -372,15 +378,17 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
             </Badge>
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => deleteSubcategory(sub.id)}
-        >
-          <Trash2 className="h-3 w-3 text-destructive" />
-        </Button>
+        {!frozen && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => deleteSubcategory(sub.id)}
+          >
+            <Trash2 className="h-3 w-3 text-destructive" />
+          </Button>
+        )}
       </div>
-      {categoryType === 'expense' && (
+      {categoryType === 'expense' && !frozen && (
         <div className="flex gap-2 pl-6">
           <Input
             type="number"
@@ -403,7 +411,7 @@ const SubcategoryItem = ({ sub, deleteSubcategory, upsertSubcategoryBudget, curr
 };
 
 // Category Card Component
-const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, newSubcategoryBudget, setNewSubcategoryBudget, handleAddSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear }: any) => {
+const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditingCategory, setEditedCategoryName, handleUpdateCategory, showAddSubcategory, setShowAddSubcategory, newSubcategoryName, setNewSubcategoryName, newSubcategoryBudget, setNewSubcategoryBudget, handleAddSubcategory, upsertBudget, upsertSubcategoryBudget, currentMonth, currentYear, frozen }: any) => {
   const queryClient = useQueryClient();
   const { subcategories } = useSubcategoriesWithMutations(category.id);
   const { budgets } = useBudgets(currentMonth, currentYear);
@@ -481,25 +489,27 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
                 </Badge>
               )}
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setEditingCategory(category.id);
-                  setEditedCategoryName(category.name);
-                }}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleDeleteCategory}
-              >
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            </div>
+            {!frozen && (
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setEditingCategory(category.id);
+                    setEditedCategoryName(category.name);
+                  }}
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDeleteCategory}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -520,6 +530,7 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
               categoryType={category.type}
               categoryBudget={categoryBudget}
               allSubcategories={subcategories}
+              frozen={frozen}
             />
           ))}
         </div>
@@ -556,15 +567,17 @@ const CategoryCard = ({ category, editingCategory, editedCategoryName, setEditin
           </div>
         </div>
       ) : (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-7 text-xs"
-          onClick={() => setShowAddSubcategory(category.id)}
-        >
-          <Plus className="h-3 w-3 mr-1" />
-          Add Subcategory
-        </Button>
+        !frozen && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-7 text-xs"
+            onClick={() => setShowAddSubcategory(category.id)}
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            Add Subcategory
+          </Button>
+        )
       )}
     </Card>
   );

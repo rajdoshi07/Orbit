@@ -102,8 +102,8 @@ export const IncomeDetailDialog = ({
                 <TransactionItem
                   key={income.id}
                   transaction={income}
-                  onEdit={handleEditInitiate}
-                  onDelete={(id) => setDeleteId(id)}
+                  onEdit={currentBudgetBook?.status === 'frozen' ? undefined : handleEditInitiate}
+                  onDelete={currentBudgetBook?.status === 'frozen' ? undefined : (id) => setDeleteId(id)}
                   onPreview={handlePreview}
                 />
               ))}

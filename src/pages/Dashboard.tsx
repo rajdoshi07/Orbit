@@ -394,6 +394,7 @@ const Dashboard = () => {
           onClick={() => setIsCategoryDialogOpen(true)}
           variant="outline"
           size={isMobile ? "icon" : "lg"}
+          disabled={currentBudgetBook.status === 'frozen'}
           className={`rounded-full shadow-lg bg-background border-2 ${isMobile ? 'h-12 w-12' : 'gap-2 shadow-soft px-6'}`}
         >
           <FolderTree className="h-5 w-5" />
@@ -411,10 +412,11 @@ const Dashboard = () => {
         <Button
           onClick={() => setIsAddDialogOpen(true)}
           size={isMobile ? "icon" : "lg"}
+          disabled={currentBudgetBook.status === 'frozen'}
           className={`rounded-full shadow-lg ${isMobile ? 'h-14 w-14' : 'gap-2 shadow-soft px-6'}`}
         >
           <Plus className={`${isMobile ? 'h-6 w-6' : 'h-5 w-5'}`} />
-          {!isMobile && <span>Add Transaction</span>}
+          {!isMobile && <span>{currentBudgetBook.status === 'frozen' ? 'Book Frozen' : 'Add Transaction'}</span>}
         </Button>
       </div>
 

@@ -6,6 +6,7 @@ interface BudgetBook {
   id: string;
   name: string;
   book_type: 'standard' | 'event';
+  status: 'active' | 'frozen';
   created_by: string;
   created_at: string;
   updated_at: string;

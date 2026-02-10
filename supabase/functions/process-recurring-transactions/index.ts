@@ -29,8 +29,9 @@ Deno.serve(async (req) => {
 
     let query = supabase
       .from('recurring_transactions')
-      .select('*')
-      .eq('is_active', true);
+      .select('*, budget_books!inner(status)')
+      .eq('is_active', true)
+      .neq('budget_books.status', 'frozen');
 
     // If transaction_id provided, process only that transaction
     // Otherwise, process all transactions due for execution
