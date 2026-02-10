@@ -2,8 +2,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Trash2, Calendar, Repeat } from "lucide-react";
+import { Trash2, Calendar, Repeat, Play, Check } from "lucide-react";
 import { useRecurringTransactions } from "@/hooks/useRecurringTransactions";
+import { useProcessRecurringTransactions } from "@/hooks/useProcessRecurringTransactions";
 import { format } from "date-fns";
 
 export const RecurringTransactionsList = () => {
@@ -30,61 +31,80 @@ export const RecurringTransactionsList = () => {
     return frequency.charAt(0).toUpperCase() + frequency.slice(1);
   };
 
-  const TransactionCard = ({ transaction }: { transaction: any }) => (
-    <Card className="p-4 mb-3">
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Badge variant={transaction.type === 'income' ? 'default' : 'destructive'}>
-              {transaction.type.toUpperCase()}
-            </Badge>
-            <Badge variant="outline" className="flex items-center gap-1">
-              <Repeat className="h-3 w-3" />
-              {formatFrequency(transaction.frequency)}
-            </Badge>
-          </div>
-          
-          <div className="space-y-1">
-            <p className="font-semibold text-lg">
-              {transaction.currency} {transaction.amount.toLocaleString()}
-            </p>
-            <p className="text-sm text-muted-foreground">{transaction.description}</p>
-            
-            {transaction.categories && (
-              <p className="text-sm">
-                <span className="font-medium">Category:</span> {transaction.categories.name}
-                {transaction.subcategories && ` → ${transaction.subcategories.name}`}
+  const TransactionCard = ({ transaction }: { transaction: any }) => {
+    const { mutate: processNow, isPending } = useProcessRecurringTransactions(transaction.id);
+
+    return (
+      <Card className="p-4 mb-3">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant={transaction.type === 'income' ? 'default' : 'destructive'}>
+                {transaction.type.toUpperCase()}
+              </Badge>
+              <Badge variant="outline" className="flex items-center gap-1">
+                <Repeat className="h-3 w-3" />
+                {formatFrequency(transaction.frequency)}
+              </Badge>
+            </div>
+
+            <div className="space-y-1">
+              <p className="font-semibold text-lg">
+                {transaction.currency} {transaction.amount.toLocaleString()}
               </p>
-            )}
-            
-            <div className="flex items-center gap-4 text-sm text-muted-foreground mt-2">
-              <div className="flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                <span>Next: {format(new Date(transaction.next_execution_at), 'MMM dd, yyyy HH:mm')}</span>
-              </div>
-              {transaction.end_date && (
-                <span>Ends: {format(new Date(transaction.end_date), 'MMM dd, yyyy')}</span>
+              <p className="text-sm text-muted-foreground">{transaction.description}</p>
+
+              {transaction.categories && (
+                <p className="text-sm">
+                  <span className="font-medium">Category:</span> {transaction.categories.name}
+                  {transaction.subcategories && ` → ${transaction.subcategories.name}`}
+                </p>
               )}
+
+              <div className="flex items-center gap-4 text-sm text-muted-foreground mt-2">
+                <div className="flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  <span>Next: {format(new Date(transaction.next_execution_at), 'MMM dd, yyyy HH:mm')}</span>
+                </div>
+                {transaction.last_executed_at && (
+                  <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
+                    <Check className="h-3 w-3" />
+                    <span>Last: {format(new Date(transaction.last_executed_at), 'MMM dd, HH:mm')}</span>
+                  </div>
+                )}
+                {transaction.end_date && (
+                  <span>Ends: {format(new Date(transaction.end_date), 'MMM dd, yyyy')}</span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 ml-4">
-          <Switch
-            checked={transaction.is_active}
-            onCheckedChange={() => handleToggleActive(transaction.id, transaction.is_active)}
-          />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => handleDelete(transaction.id)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-2 ml-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => processNow()}
+              disabled={isPending || !transaction.is_active}
+              title="Process this recurring transaction now"
+            >
+              <Play className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} />
+            </Button>
+            <Switch
+              checked={transaction.is_active}
+              onCheckedChange={() => handleToggleActive(transaction.id, transaction.is_active)}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleDelete(transaction.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-      </div>
-    </Card>
-  );
+      </Card>
+    );
+  };
 
   return (
     <div className="space-y-6">

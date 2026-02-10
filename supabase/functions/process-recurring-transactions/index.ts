@@ -12,20 +12,35 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Get optional transaction_id from request body
+    const { transaction_id } = await req.json().catch(() => ({}));
+
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    
+
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    console.log('Starting recurring transactions processing...');
+    console.log(transaction_id
+      ? `Processing recurring transaction ${transaction_id}...`
+      : 'Processing all due recurring transactions...');
 
     // Get all active recurring transactions that are due for execution
     const now = new Date().toISOString();
-    const { data: dueTransactions, error: fetchError } = await supabase
+
+    let query = supabase
       .from('recurring_transactions')
       .select('*')
-      .eq('is_active', true)
-      .lte('next_execution_at', now);
+      .eq('is_active', true);
+
+    // If transaction_id provided, process only that transaction
+    // Otherwise, process all transactions due for execution
+    if (transaction_id) {
+      query = query.eq('id', transaction_id);
+    } else {
+      query = query.lte('next_execution_at', now);
+    }
+
+    const { data: dueTransactions, error: fetchError } = await query;
 
     if (fetchError) {
       console.error('Error fetching due transactions:', fetchError);
@@ -47,6 +62,7 @@ Deno.serve(async (req) => {
           .from('transactions')
           .insert({
             user_id: recurring.user_id,
+            budget_book_id: recurring.budget_book_id,
             type: recurring.type,
             amount: recurring.amount,
             currency: recurring.currency,
@@ -75,7 +91,15 @@ Deno.serve(async (req) => {
             nextExecution.setDate(nextExecution.getDate() + 7);
             break;
           case 'monthly':
+            // Safe month addition that handles end-of-month dates correctly
+            // e.g., Jan 31 → Feb 28/29, not March 2/3
+            const currentDay = nextExecution.getDate();
             nextExecution.setMonth(nextExecution.getMonth() + 1);
+
+            // If the day changed (overflow occurred), set to last day of previous month
+            if (nextExecution.getDate() !== currentDay) {
+              nextExecution.setDate(0); // Sets to last day of previous month
+            }
             break;
         }
 
