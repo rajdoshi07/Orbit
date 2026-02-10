@@ -8,6 +8,13 @@ export const BackButtonHandler = () => {
 
     useEffect(() => {
         const handleBackButton = async () => {
+            // Check if any dialog/modal is open
+            const isDialogOpen = document.querySelector('[role="dialog"][data-state="open"]');
+            if (isDialogOpen) {
+                // Let the dialog handle the back button (via its own listener)
+                return;
+            }
+
             // If we are on dashboard or home, exit the app
             if (location.pathname === '/dashboard' || location.pathname === '/') {
                 await App.exitApp();

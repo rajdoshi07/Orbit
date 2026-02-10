@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { App } from '@capacitor/app';
 import {
     Dialog,
     DialogContent,
@@ -45,9 +46,24 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
 
     useEffect(() => {
         if (open && messages.length > 0) {
-            scrollToBottom("auto");
+            // fast timeout to ensure rendering is complete
+            setTimeout(() => scrollToBottom("auto"), 100);
         }
     }, [open]);
+
+    // Handle Android Back Button
+    useEffect(() => {
+        if (!open) return;
+
+        const handleBackButton = async () => {
+            onOpenChange(false);
+        };
+
+        const listener = App.addListener('backButton', handleBackButton);
+        return () => {
+            listener.then(l => l.remove());
+        };
+    }, [open, onOpenChange]);
 
     useEffect(() => {
         if (messages.length > 0 && !showScrollToBottom) {
@@ -108,13 +124,21 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
                                 </div>
                             </div>
                         </div>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="rounded-full h-8 w-8 hover:bg-muted/50"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            <X className="h-5 w-5 text-muted-foreground" />
+                        </Button>
                     </div>
                 </DialogHeader>
 
                 <div className="flex-1 relative overflow-hidden">
                     <div className="absolute inset-0 bg-dot-pattern opacity-[0.05] dark:opacity-[0.02] pointer-events-none" />
                     <ScrollArea
-                        className="h-full px-6"
+                        className="h-full px-3 sm:px-6"
                         onScrollCapture={handleScroll}
                     >
                         <div className="py-8 flex flex-col min-h-full">
@@ -195,6 +219,6 @@ export const ChatDialog = ({ open, onOpenChange, onTransactionClick }: ChatDialo
                     isSending={isSending}
                 />
             </DialogContent>
-        </Dialog>
+        </Dialog >
     );
 };

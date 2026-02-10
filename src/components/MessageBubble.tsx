@@ -70,7 +70,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
 
     return (
         <div className={cn(
-            "flex gap-3 mb-8 animate-in fade-in slide-in-from-bottom-3 duration-500",
+            "flex gap-3 mb-8 animate-in fade-in slide-in-from-bottom-3 duration-500 max-w-full",
             isMe ? "flex-row-reverse" : "flex-row"
         )}>
             <Avatar className="h-10 w-10 flex-shrink-0 shadow-soft border-2 border-background">
@@ -81,7 +81,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
             </Avatar>
 
             <div className={cn(
-                "flex flex-col max-w-[85%]",
+                "flex flex-col min-w-0 max-w-[70%]",
                 isMe ? "items-end" : "items-start"
             )}>
                 {/* Name & Time */}
@@ -116,7 +116,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
                             </div>
                         )}
 
-                        <div className="leading-relaxed break-words font-medium text-[14px] text-foreground/90">
+                        <div className="leading-relaxed break-words whitespace-pre-wrap font-medium text-[14px] text-foreground/90">
                             {renderContent()}
                         </div>
 
@@ -193,7 +193,7 @@ export const MessageBubble = ({ message, isMe, onReply, onTransactionClick, tran
                                                         <FileIcon className="h-5 w-5" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-[12px] font-bold uppercase tracking-tight truncate text-foreground/80">{att.file_name}</p>
+                                                        <p className="text-[12px] font-bold uppercase tracking-tight break-all text-foreground/80">{att.file_name}</p>
                                                         <p className="text-[9px] font-bold uppercase tracking-widest opacity-40">{att.file_type?.split('/')[1] || 'File'}</p>
                                                     </div>
                                                 </div>
