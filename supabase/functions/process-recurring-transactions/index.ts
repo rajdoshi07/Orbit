@@ -5,26 +5,38 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-Deno.serve(async (req) => {
-  // Handle CORS preflight requests
+interface RecurringTransaction {
+  id: string;
+  user_id: string;
+  budget_book_id: string;
+  type: 'income' | 'expense' | 'investment';
+  amount: number;
+  currency: string;
+  category_id?: string;
+  subcategory_id?: string;
+  description?: string;
+  frequency: 'daily' | 'weekly' | 'monthly';
+  next_execution_at: string;
+  last_executed_at?: string;
+  is_active: boolean;
+  end_date?: string;
+}
+
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Get optional transaction_id from request body
     const { transaction_id } = await req.json().catch(() => ({}));
-
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     console.log(transaction_id
       ? `Processing recurring transaction ${transaction_id}...`
       : 'Processing all due recurring transactions...');
 
-    // Get all active recurring transactions that are due for execution
     const now = new Date().toISOString();
 
     let query = supabase
@@ -33,8 +45,6 @@ Deno.serve(async (req) => {
       .eq('is_active', true)
       .neq('budget_books.status', 'frozen');
 
-    // If transaction_id provided, process only that transaction
-    // Otherwise, process all transactions due for execution
     if (transaction_id) {
       query = query.eq('id', transaction_id);
     } else {
@@ -53,12 +63,10 @@ Deno.serve(async (req) => {
     let processedCount = 0;
     let errorCount = 0;
 
-    // Process each due transaction
-    for (const recurring of dueTransactions || []) {
+    for (const recurring of (dueTransactions as RecurringTransaction[]) || []) {
       try {
         console.log(`Processing recurring transaction ${recurring.id}`);
 
-        // Create the actual transaction
         const { error: insertError } = await supabase
           .from('transactions')
           .insert({
@@ -71,7 +79,7 @@ Deno.serve(async (req) => {
             subcategory_id: recurring.subcategory_id,
             description: recurring.description || `Recurring: ${recurring.description}`,
             transaction_date: new Date().toISOString(),
-            converted_amount: recurring.amount, // Assuming same currency for now
+            converted_amount: recurring.amount,
           });
 
         if (insertError) {
@@ -80,7 +88,6 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // Calculate next execution date
         const currentExecution = new Date(recurring.next_execution_at);
         let nextExecution = new Date(currentExecution);
 
@@ -92,28 +99,22 @@ Deno.serve(async (req) => {
             nextExecution.setDate(nextExecution.getDate() + 7);
             break;
           case 'monthly':
-            // Safe month addition that handles end-of-month dates correctly
-            // e.g., Jan 31 → Feb 28/29, not March 2/3
             const currentDay = nextExecution.getDate();
             nextExecution.setMonth(nextExecution.getMonth() + 1);
-
-            // If the day changed (overflow occurred), set to last day of previous month
             if (nextExecution.getDate() !== currentDay) {
-              nextExecution.setDate(0); // Sets to last day of previous month
+              nextExecution.setDate(0);
             }
             break;
         }
 
-        // Check if we've passed the end date
         const shouldDeactivate = recurring.end_date && new Date(recurring.end_date) < nextExecution;
 
-        // Update the recurring transaction
         const { error: updateError } = await supabase
           .from('recurring_transactions')
           .update({
             last_executed_at: new Date().toISOString(),
             next_execution_at: nextExecution.toISOString(),
-            is_active: shouldDeactivate ? false : true,
+            is_active: !shouldDeactivate,
           })
           .eq('id', recurring.id);
 
@@ -139,20 +140,15 @@ Deno.serve(async (req) => {
       total: dueTransactions?.length || 0,
     };
 
-    console.log('Processing complete:', result);
-
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
     console.error('Error in process-recurring-transactions:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
     return new Response(
-      JSON.stringify({ error: errorMessage }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });
+

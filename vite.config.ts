@@ -14,4 +14,17 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-query': ['@tanstack/react-query'],
+          'vendor-charts': ['recharts'],
+          'vendor-exports': ['jspdf', 'jspdf-autotable', 'xlsx', 'html2canvas'],
+          'vendor-utils': ['lucide-react', 'date-fns', 'clsx', 'tailwind-merge'],
+        },
+      },
+    },
+  },
 }));

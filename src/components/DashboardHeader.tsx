@@ -5,8 +5,6 @@ import OrbitLogo from './OrbitLogo';
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { BudgetBookSelector } from "./BudgetBookSelector";
-import { CreateBudgetBookDialog } from "./CreateBudgetBookDialog";
-import { InviteMemberDialog } from "./InviteMemberDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,10 +14,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { NotificationCenter } from "./NotificationCenter";
-import { ChatDialog } from "./ChatDialog";
-import { BookSettingsDialog } from "./BookSettingsDialog";
+
+// Lazy load dialogs
+const CreateBudgetBookDialog = lazy(() => import("./CreateBudgetBookDialog").then(m => ({ default: m.CreateBudgetBookDialog })));
+const InviteMemberDialog = lazy(() => import("./InviteMemberDialog").then(m => ({ default: m.InviteMemberDialog })));
+const BookSettingsDialog = lazy(() => import("./BookSettingsDialog").then(m => ({ default: m.BookSettingsDialog })));
+const ChatDialog = lazy(() => import("./ChatDialog").then(m => ({ default: m.ChatDialog })));
 
 
 export const DashboardHeader = () => {
@@ -113,17 +115,19 @@ export const DashboardHeader = () => {
         </div>
       </div>
 
-      <CreateBudgetBookDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
-      <InviteMemberDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
-      <BookSettingsDialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen} />
-      <ChatDialog
-        open={chatOpen}
-        onOpenChange={setChatOpen}
-        onTransactionClick={(id) => {
-          setChatOpen(false);
-          navigate(`/transactions?highlight=${id}`);
-        }}
-      />
+      <Suspense fallback={null}>
+        <CreateBudgetBookDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
+        <InviteMemberDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
+        <BookSettingsDialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen} />
+        <ChatDialog
+          open={chatOpen}
+          onOpenChange={setChatOpen}
+          onTransactionClick={(id) => {
+            setChatOpen(false);
+            navigate(`/transactions?highlight=${id}`);
+          }}
+        />
+      </Suspense>
     </header>
   );
 };
